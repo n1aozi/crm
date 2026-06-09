@@ -45,7 +45,7 @@ public class SysUser {
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
 
-    @TableLogic
+    @TableLogic//也可用yml进行全局配置
     @Schema(description = "删除标识（0未删除，1已删除）", example = "0")
     private Integer deleted;
 }
