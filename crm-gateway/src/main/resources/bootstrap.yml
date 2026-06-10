@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: crm-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: crm-dev
+      config:
+        server-addr: localhost:8848
+        namespace: crm-dev
+        file-extension: yml
+        shared-configs:
+          - data-id: common-rabbitmq.yml
+            refresh: true
