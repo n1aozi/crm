@@ -54,19 +54,19 @@ echo ""
 
 # 启动crm-auth
 echo "启动 crm-auth..."
-nohup java -jar crm-auth/target/*.jar > logs/crm-auth.log 2>&1 &
+nohup java -jar crm-auth/target/*.jar > /dev/null 2>&1 &
 echo $! > logs/crm-auth.pid
 wait_for_service 8081 "crm-auth"
 
 # 启动crm-system
 echo "启动 crm-system..."
-nohup java -jar crm-system/target/*.jar > logs/crm-system.log 2>&1 &
+nohup java -jar crm-system/target/*.jar > /dev/null 2>&1 &
 echo $! > logs/crm-system.pid
 wait_for_service 8083 "crm-system"
 
 # 启动crm-gateway
 echo "启动 crm-gateway..."
-nohup java -jar crm-gateway/target/*.jar > logs/crm-gateway.log 2>&1 &
+nohup java -jar crm-gateway/target/*.jar > /dev/null 2>&1 &
 echo $! > logs/crm-gateway.pid
 wait_for_service 8080 "crm-gateway"
 
