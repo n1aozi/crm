@@ -6,8 +6,8 @@ spring:
   rabbitmq:
     host: ${MQ_HOST:localhost}
     port: ${MQ_PORT:5672}
-    username: ${MQ_USER:guest}
-    password: ${MQ_PASS:guest}
+    username: ${MQ_USER:admin}
+    password: ${MQ_PASS:123456}
     virtual-host: /
     # 生产者确认
     publisher-confirm-type: correlated
