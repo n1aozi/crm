@@ -1,2 +1,19 @@
 server:
   port: 8080
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        # 认证服务路由
+        - id: crm-auth
+          uri: lb://crm-auth
+          predicates:
+            - Path=/api/v1/auth/**
+        # 系统服务路由（用户管理等）
+        - id: crm-system
+          uri: lb://crm-system
+          predicates:
+            - Path=/api/sysUsers/**
+          filters:
+            - StripPrefix=1

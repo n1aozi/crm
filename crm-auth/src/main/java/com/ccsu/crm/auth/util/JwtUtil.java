@@ -26,11 +26,10 @@ public class JwtUtil {
     /**
      * 生成访问令牌
      */
-    public String generateAccessToken(Long userId, String username, String role) {
+    public String generateAccessToken(Long userId, String username) {
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("username", username)
-                .claim("role", role)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSecretKey())
@@ -76,14 +75,6 @@ public class JwtUtil {
     public String getUsernameFromToken(String token) {
         Claims claims = parseToken(token);
         return claims.get("username", String.class);
-    }
-
-    /**
-     * 从Token中获取角色
-     */
-    public String getRoleFromToken(String token) {
-        Claims claims = parseToken(token);
-        return claims.get("role", String.class);
     }
 
     /**

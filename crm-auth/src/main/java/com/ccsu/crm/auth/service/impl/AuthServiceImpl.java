@@ -46,7 +46,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // 生成Token
-        String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), user.getRole());
+        String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername());
         String refreshToken = jwtUtil.generateRefreshToken(user.getId());
 
         log.info("用户 {} 登录成功", user.getUsername());
@@ -57,7 +57,6 @@ public class AuthServiceImpl implements AuthService {
                 .userId(user.getId())
                 .username(user.getUsername())
                 .realName(user.getRealName())
-                .role(user.getRole())
                 .build();
     }
 
@@ -77,7 +76,6 @@ public class AuthServiceImpl implements AuthService {
         user.setPhone(request.getPhone());
         user.setEmail(request.getEmail());
         user.setStatus(1);
-        user.setRole("user");
         user.setDeleted(0);
 
         sysUserMapper.insert(user);
@@ -98,7 +96,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // 生成新的Token
-        String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), user.getRole());
+        String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername());
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getId());
 
         return LoginResponse.builder()
@@ -107,7 +105,6 @@ public class AuthServiceImpl implements AuthService {
                 .userId(user.getId())
                 .username(user.getUsername())
                 .realName(user.getRealName())
-                .role(user.getRole())
                 .build();
     }
 

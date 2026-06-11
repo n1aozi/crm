@@ -41,9 +41,6 @@ public class SysUser {
     @Schema(description = "状态（0禁用，1启用）", example = "1")
     private Integer status;
 
-    @Schema(description = "角色", example = "admin")
-    private String role;
-
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     @Schema(description = "创建时间")
     private LocalDateTime createTime;

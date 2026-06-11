@@ -31,7 +31,4 @@ public class LoginResponse {
 
     @Schema(description = "真实姓名")
     private String realName;
-
-    @Schema(description = "角色")
-    private String role;
 }

@@ -42,7 +42,6 @@ public class SystemController {
         result.put("userId", userId);
         if (user != null) {
             result.put("username", user.getUsername());
-            result.put("role", user.getRole());
         }
         return Result.success(result);
     }
