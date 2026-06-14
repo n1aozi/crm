@@ -6,7 +6,7 @@
    示例如下，需要根据实际情况修改
 ```java
 /**
- * @author hellowolrd  {{CURRENT_DATETIME}}（当前文件创建的日期和时间，根据当前时间自动填充）
+ * @author hellowolrd  ${DATE} ${TIME}（当前文件创建的日期和时间，根据当前时间自动填充）
  * @description: （文件描述）
  */
 ```

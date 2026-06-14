@@ -45,7 +45,7 @@ Based on the conversation context and the actual code changes, generate a struct
 
 ### Step 3: Stage and Commit
 
-1. `git add` only the relevant files (exclude `.env`, credentials, IDE configs, `.trae/` files)
+1. `git add` only the relevant files (exclude `.env`, credentials, IDE configs)
 2. Commit using HEREDOC format:
    ```bash
    git commit -m "$(cat <<'EOF'

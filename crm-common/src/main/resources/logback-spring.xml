@@ -25,7 +25,10 @@
             <fileNamePattern>${LOG_PATH}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <!-- 单文件最大 100MB -->
             <maxFileSize>100MB</maxFileSize>
-            <!-- 不自动清理 -->
+            <!-- 保留30天历史日志 -->
+            <maxHistory>30</maxHistory>
+            <!-- 日志总大小上限 10GB -->
+            <totalSizeCap>10GB</totalSizeCap>
         </rollingPolicy>
     </appender>
 
