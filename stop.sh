@@ -26,6 +26,7 @@ stop_service() {
 }
 
 stop_service "crm-gateway"
+stop_service "crm-customer"
 stop_service "crm-system"
 stop_service "crm-auth"
 

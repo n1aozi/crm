@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: crm-customer
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: 2384cdb1-6655-4069-a469-2c21fd6eb8df
+      config:
+        server-addr: localhost:8848
+        namespace: 2384cdb1-6655-4069-a469-2c21fd6eb8df
+        file-extension: yml
+        shared-configs:
+          - data-id: common-db.yml
+            refresh: true
+          - data-id: common-rabbitmq.yml
+            refresh: true

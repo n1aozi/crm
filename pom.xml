@@ -19,6 +19,7 @@
         <module>crm-gateway</module>
         <module>crm-auth</module>
         <module>crm-system</module>
+        <module>crm-customer</module>
     </modules>
     <url/>
     <licenses>

@@ -17,3 +17,10 @@ spring:
             - Path=/api/sysUsers/**
           filters:
             - StripPrefix=1
+        # 客户管理服务路由
+        - id: crm-customer
+          uri: lb://crm-customer
+          predicates:
+            - Path=/api/customers/**, /api/contacts/**, /api/follow-records/**, /api/customer-tags/**, /api/customer-profiles/**, /api/pool-rules/**
+          filters:
+            - StripPrefix=1

@@ -64,6 +64,12 @@ nohup java -jar crm-system/target/*.jar > /dev/null 2>&1 &
 echo $! > logs/crm-system.pid
 wait_for_service 8083 "crm-system"
 
+# 启动crm-customer
+echo "启动 crm-customer..."
+nohup java -jar crm-customer/target/*.jar > /dev/null 2>&1 &
+echo $! > logs/crm-customer.pid
+wait_for_service 8084 "crm-customer"
+
 # 启动crm-gateway
 echo "启动 crm-gateway..."
 nohup java -jar crm-gateway/target/*.jar > /dev/null 2>&1 &

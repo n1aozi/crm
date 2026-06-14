@@ -1,4 +1,8 @@
-package com.ccsu.crm.system.config;
+/**
+ * @author hellowolrd  2026-06-12 17:50:00
+ * @description: MyBatis-Plus自动填充处理器
+ */
+package com.ccsu.crm.common.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import org.apache.ibatis.reflection.MetaObject;
@@ -6,10 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/**
- * @author hellowolrd  2026/06/11 18:35
- * @description: MyBatis-Plus自动填充处理器
- */
 @Component
 public class MyMetaObjectHandler implements MetaObjectHandler {
 
