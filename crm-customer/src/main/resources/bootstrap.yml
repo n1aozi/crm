@@ -6,6 +6,7 @@ spring:
       discovery:
         server-addr: localhost:8848
         namespace: 2384cdb1-6655-4069-a469-2c21fd6eb8df
+        ip: 127.0.0.1
       config:
         server-addr: localhost:8848
         namespace: 2384cdb1-6655-4069-a469-2c21fd6eb8df
