@@ -102,4 +102,11 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
             user.setAvatar(ossUtil.injectUrl(user.getAvatar()));
         }
     }
+
+    @Override
+    public SysUser findByUsername(String username) {
+        LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SysUser::getUsername, username);
+        return getOne(wrapper);
+    }
 }

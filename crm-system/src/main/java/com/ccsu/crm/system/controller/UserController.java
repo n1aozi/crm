@@ -69,4 +69,20 @@ public class UserController {
     public Result<Boolean> removeById(@Parameter(description = "用户ID") @PathVariable Long id) {
         return Result.success(userService.removeById(id));
     }
+
+    @GetMapping("/getByUsername")
+    @Operation(summary = "根据用户名查询用户", description = "供内部服务调用，根据用户名获取用户信息")
+    public Result<SysUser> getByUsername(@Parameter(description = "用户名") @RequestParam String username) {
+        SysUser user = userService.findByUsername(username);
+        if (user == null) {
+            return Result.success(null);
+        }
+        return Result.success(user);
+    }
+
+    @PostMapping("/create")
+    @Operation(summary = "创建用户", description = "供内部服务调用，创建新用户")
+    public Result<Boolean> create(@RequestBody SysUser user) {
+        return Result.success(userService.save(user));
+    }
 }

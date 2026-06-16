@@ -3,7 +3,7 @@ package com.ccsu.crm.auth.service;
 import com.ccsu.crm.auth.dto.LoginRequest;
 import com.ccsu.crm.auth.dto.LoginResponse;
 import com.ccsu.crm.auth.dto.RegisterRequest;
-import com.ccsu.crm.auth.entity.SysUser;
+import com.ccsu.crm.auth.dto.UserDTO;
 
 /**
  * @author hellowolrd  2026/06/10 10:30
@@ -40,7 +40,7 @@ public interface AuthService {
      * @param username 用户名
      * @return 用户信息
      */
-    SysUser findByUsername(String username);
+    UserDTO findByUsername(String username);
 
     /**
      * 根据用户ID查询用户
@@ -48,7 +48,7 @@ public interface AuthService {
      * @param userId 用户ID
      * @return 用户信息
      */
-    SysUser findByUserId(Long userId);
+    UserDTO findByUserId(Long userId);
 
     /**
      * 用户登出

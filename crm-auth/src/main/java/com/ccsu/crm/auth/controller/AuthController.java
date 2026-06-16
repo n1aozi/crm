@@ -3,7 +3,7 @@ package com.ccsu.crm.auth.controller;
 import com.ccsu.crm.auth.dto.LoginRequest;
 import com.ccsu.crm.auth.dto.LoginResponse;
 import com.ccsu.crm.auth.dto.RegisterRequest;
-import com.ccsu.crm.auth.entity.SysUser;
+import com.ccsu.crm.auth.dto.UserDTO;
 import com.ccsu.crm.auth.service.AuthService;
 import com.ccsu.crm.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Tag(name = "认证授权", description = "用户登录、注册、Token刷新等接口")
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -54,8 +54,8 @@ public class AuthController {
 
     @Operation(summary = "获取当前用户信息")
     @GetMapping("/me")
-    public Result<SysUser> getCurrentUser(@RequestHeader("X-User-Id") Long userId) {
-        SysUser user = authService.findByUserId(userId);
+    public Result<UserDTO> getCurrentUser(@RequestHeader("X-User-Id") Long userId) {
+        UserDTO user = authService.findByUserId(userId);
         if (user != null) {
             user.setPassword(null);
         }

@@ -9,7 +9,9 @@ spring:
         - id: crm-auth
           uri: lb://crm-auth
           predicates:
-            - Path=/api/v1/auth/**
+            - Path=/api/auth/**, /api/system/**
+          filters:
+            - StripPrefix=1
         # 系统服务路由（用户管理等）
         - id: crm-system
           uri: lb://crm-system

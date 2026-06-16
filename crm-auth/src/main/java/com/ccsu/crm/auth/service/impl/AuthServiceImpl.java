@@ -1,19 +1,22 @@
 package com.ccsu.crm.auth.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.ccsu.crm.auth.client.SystemUserClient;
 import com.ccsu.crm.auth.dto.LoginRequest;
 import com.ccsu.crm.auth.dto.LoginResponse;
 import com.ccsu.crm.auth.dto.RegisterRequest;
-import com.ccsu.crm.auth.entity.SysUser;
-import com.ccsu.crm.auth.mapper.SysUserMapper;
+import com.ccsu.crm.auth.dto.UserDTO;
+import com.ccsu.crm.auth.mapper.SysMenuMapper;
+import com.ccsu.crm.auth.mapper.SysUserRoleMapper;
 import com.ccsu.crm.auth.service.AuthService;
 import com.ccsu.crm.auth.util.JwtUtil;
 import com.ccsu.crm.common.exception.BusinessException;
+import com.ccsu.crm.common.result.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -25,14 +28,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    private final SysUserMapper sysUserMapper;
+    private final SystemUserClient systemUserClient;
+    private final SysUserRoleMapper sysUserRoleMapper;
+    private final SysMenuMapper sysMenuMapper;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
     public LoginResponse login(LoginRequest request) {
         // 查询用户
-        SysUser user = findByUsername(request.getUsername());
+        UserDTO user = findByUsername(request.getUsername());
         if (user == null) {
             throw new BusinessException("用户名或密码错误");
         }
@@ -47,9 +52,9 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("账号已被禁用");
         }
 
-        // 生成Token（暂时使用默认角色，后续从数据库获取）
-        List<String> roles = List.of("user");
-        List<String> permissions = List.of("customer:view", "customer:edit");
+        // 从数据库获取用户角色和权限
+        List<String> roles = getUserRoles(user.getId());
+        List<String> permissions = getUserPermissions(user.getId());
         String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String refreshToken = jwtUtil.generateRefreshToken(user.getId());
 
@@ -69,22 +74,21 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void register(RegisterRequest request) {
         // 检查用户名是否已存在
-        SysUser existingUser = findByUsername(request.getUsername());
+        UserDTO existingUser = findByUsername(request.getUsername());
         if (existingUser != null) {
             throw new BusinessException("用户名已存在");
         }
 
-        // 创建用户
-        SysUser user = new SysUser();
+        // 通过Feign调用system服务创建用户
+        UserDTO user = new UserDTO();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRealName(request.getRealName());
         user.setPhone(request.getPhone());
         user.setEmail(request.getEmail());
         user.setStatus(1);
-        user.setDeleted(0);
 
-        sysUserMapper.insert(user);
+        systemUserClient.createUser(user);
         log.info("用户 {} 注册成功", user.getUsername());
     }
 
@@ -96,14 +100,14 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Long userId = jwtUtil.getUserIdFromToken(refreshToken);
-        SysUser user = findByUserId(userId);
+        UserDTO user = findByUserId(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
 
-        // 生成新的Token（暂时使用默认角色，后续从数据库获取）
-        List<String> roles = List.of("user");
-        List<String> permissions = List.of("customer:view", "customer:edit");
+        // 从数据库获取用户角色和权限
+        List<String> roles = getUserRoles(user.getId());
+        List<String> permissions = getUserPermissions(user.getId());
         String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getId());
 
@@ -119,20 +123,48 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public SysUser findByUsername(String username) {
-        LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(SysUser::getUsername, username);
-        return sysUserMapper.selectOne(wrapper);
+    public UserDTO findByUsername(String username) {
+        Result<UserDTO> result = systemUserClient.getUserByUsername(username);
+        if (result == null || result.getData() == null) {
+            return null;
+        }
+        return result.getData();
     }
 
     @Override
-    public SysUser findByUserId(Long userId) {
-        return sysUserMapper.selectById(userId);
+    public UserDTO findByUserId(Long userId) {
+        Result<UserDTO> result = systemUserClient.getUserById(userId);
+        if (result == null || result.getData() == null) {
+            return null;
+        }
+        return result.getData();
     }
 
     @Override
     public void logout(Long userId) {
         log.info("用户 {} 已登出", userId);
         // 可以在这里实现Token黑名单等逻辑
+    }
+
+    /**
+     * 获取用户角色列表
+     *
+     * @param userId 用户ID
+     * @return 角色编码列表
+     */
+    private List<String> getUserRoles(Long userId) {
+        List<String> roles = sysUserRoleMapper.selectRoleCodesByUserId(userId);
+        return roles != null ? roles : Collections.emptyList();
+    }
+
+    /**
+     * 获取用户权限列表
+     *
+     * @param userId 用户ID
+     * @return 权限编码列表
+     */
+    private List<String> getUserPermissions(Long userId) {
+        List<String> permissions = sysMenuMapper.selectPermissionCodesByUserId(userId);
+        return permissions != null ? permissions : Collections.emptyList();
     }
 }

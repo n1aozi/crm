@@ -21,4 +21,12 @@ public interface UserService extends IService<SysUser> {
      * 更新用户，可选上传头像
      */
     boolean updateWithAvatar(Long id, SysUser user, MultipartFile file);
+
+    /**
+     * 根据用户名查询用户
+     *
+     * @param username 用户名
+     * @return 用户信息
+     */
+    SysUser findByUsername(String username);
 }
