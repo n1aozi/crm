@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * @author hellowolrd  2026/06/10 10:30
  * @description: 登录响应DTO
@@ -31,4 +33,10 @@ public class LoginResponse {
 
     @Schema(description = "真实姓名")
     private String realName;
+
+    @Schema(description = "用户角色列表")
+    private List<String> roles;
+
+    @Schema(description = "用户权限列表")
+    private List<String> permissions;
 }

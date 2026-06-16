@@ -82,5 +82,11 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Spring AOP (权限切面) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
     </dependencies>
 </project>

@@ -65,11 +65,15 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             Claims claims = parseToken(token);
             String userId = claims.getSubject();
             String username = claims.get("username", String.class);
+            List<String> roles = claims.get("roles", List.class);
+            List<String> permissions = claims.get("permissions", List.class);
 
             // 将用户信息放入请求头，传递给下游服务
             ServerHttpRequest mutatedRequest = request.mutate()
                     .header("X-User-Id", userId)
                     .header("X-Username", username != null ? username : "")
+                    .header("X-User-Roles", roles != null ? String.join(",", roles) : "")
+                    .header("X-User-Permissions", permissions != null ? String.join(",", permissions) : "")
                     .build();
 
             return chain.filter(exchange.mutate().request(mutatedRequest).build());

@@ -11,9 +11,9 @@ import lombok.Data;
 @Schema(description = "登录请求")
 public class LoginRequest {
 
-    @Schema(description = "用户名", example = "admin", required = true)
+    @Schema(description = "用户名", example = "admin", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
 
-    @Schema(description = "密码", example = "123456", required = true)
+    @Schema(description = "密码", example = "123456", requiredMode = Schema.RequiredMode.REQUIRED)
     private String password;
 }

@@ -14,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * @author hellowolrd  2026/06/10 10:30
  * @description: 认证授权服务实现类
@@ -45,8 +47,10 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("账号已被禁用");
         }
 
-        // 生成Token
-        String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername());
+        // 生成Token（暂时使用默认角色，后续从数据库获取）
+        List<String> roles = List.of("user");
+        List<String> permissions = List.of("customer:view", "customer:edit");
+        String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String refreshToken = jwtUtil.generateRefreshToken(user.getId());
 
         log.info("用户 {} 登录成功", user.getUsername());
@@ -57,6 +61,8 @@ public class AuthServiceImpl implements AuthService {
                 .userId(user.getId())
                 .username(user.getUsername())
                 .realName(user.getRealName())
+                .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 
@@ -95,8 +101,10 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("用户不存在");
         }
 
-        // 生成新的Token
-        String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername());
+        // 生成新的Token（暂时使用默认角色，后续从数据库获取）
+        List<String> roles = List.of("user");
+        List<String> permissions = List.of("customer:view", "customer:edit");
+        String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getId());
 
         return LoginResponse.builder()
@@ -105,6 +113,8 @@ public class AuthServiceImpl implements AuthService {
                 .userId(user.getId())
                 .username(user.getUsername())
                 .realName(user.getRealName())
+                .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 
