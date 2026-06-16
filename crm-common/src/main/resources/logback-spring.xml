@@ -41,9 +41,10 @@
         </root>
     </springProfile>
 
-    <!-- 生产环境：仅文件 -->
+    <!-- 生产环境：控制台+文件 -->
     <springProfile name="prod">
         <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
         </root>
     </springProfile>
