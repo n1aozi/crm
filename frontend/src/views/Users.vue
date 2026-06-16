@@ -27,6 +27,12 @@
       <!-- 用户表格 -->
       <el-table :data="userList" border style="width: 100%">
         <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="avatar" label="头像" width="80">
+          <template #default="scope">
+            <el-avatar v-if="scope.row.avatar" :src="scope.row.avatar" :size="36" />
+            <el-avatar v-else :size="36">{{ scope.row.realName?.charAt(0) || '?' }}</el-avatar>
+          </template>
+        </el-table-column>
         <el-table-column prop="username" label="用户名" width="120" />
         <el-table-column prop="realName" label="真实姓名" width="120" />
         <el-table-column prop="phone" label="手机号" width="120" />
@@ -73,7 +79,22 @@
         :model="userForm"
         :rules="userRules"
         label-width="100px"
+        @submit.prevent
       >
+        <el-form-item label="头像" prop="avatar">
+          <el-upload
+            class="avatar-uploader"
+            :auto-upload="false"
+            :show-file-list="false"
+            :on-change="handleAvatarChange"
+            accept="image/*"
+          >
+            <el-avatar v-if="avatarPreview" :src="avatarPreview" :size="80" />
+            <el-avatar v-else-if="userForm.avatar" :src="userForm.avatar" :size="80" />
+            <el-icon v-else class="avatar-uploader-icon" :size="32"><Plus /></el-icon>
+          </el-upload>
+          <el-button v-if="avatarFile || avatarPreview" link type="danger" native-type="button" @click="removeAvatar" style="margin-left: 10px;">移除</el-button>
+        </el-form-item>
         <el-form-item label="用户名" prop="username">
           <el-input v-model="userForm.username" placeholder="请输入用户名" />
         </el-form-item>
@@ -101,8 +122,8 @@
       </el-form>
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
+          <el-button native-type="button" @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" native-type="button" @click="handleSubmit">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -112,7 +133,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import type { FormInstance, FormRules, UploadFile } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import { getUsersByPage, insertUser, updateUser, deleteUser } from '@/api/user'
 
 interface SysUser {
@@ -158,6 +180,23 @@ const userForm = reactive<SysUser>({
   avatar: '',
   status: 1
 })
+
+// 头像相关
+const avatarFile = ref<File | undefined>(undefined)
+const avatarPreview = ref('')
+
+const handleAvatarChange = (uploadFile: UploadFile) => {
+  if (uploadFile.raw) {
+    avatarFile.value = uploadFile.raw
+    avatarPreview.value = URL.createObjectURL(uploadFile.raw)
+  }
+}
+
+const removeAvatar = () => {
+  avatarFile.value = undefined
+  avatarPreview.value = ''
+  userForm.avatar = ''
+}
 
 // 表单验证规则
 const userRules: FormRules = {
@@ -264,9 +303,9 @@ const handleSubmit = async () => {
       try {
         let response
         if (dialogTitle.value === '新增用户') {
-          response = await insertUser(userForm)
+          response = await insertUser(userForm, avatarFile.value)
         } else {
-          response = await updateUser(userForm.id!, userForm)
+          response = await updateUser(userForm.id!, userForm, avatarFile.value)
         }
         
         if (response.code === 200) {
@@ -294,10 +333,14 @@ const resetUserForm = () => {
   userForm.email = ''
   userForm.avatar = ''
   userForm.status = 1
+  avatarFile.value = undefined
+  avatarPreview.value = ''
 }
 
 // 对话框关闭
 const handleDialogClose = () => {
+  avatarFile.value = undefined
+  avatarPreview.value = ''
   if (userFormRef.value) {
     userFormRef.value.resetFields()
   }
@@ -357,5 +400,25 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.avatar-uploader :deep(.el-upload) {
+  border: 1px dashed var(--el-border-color);
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+}
+
+.avatar-uploader :deep(.el-upload:hover) {
+  border-color: var(--el-color-primary);
+}
+
+.avatar-uploader-icon {
+  color: var(--el-text-color-placeholder);
 }
 </style>

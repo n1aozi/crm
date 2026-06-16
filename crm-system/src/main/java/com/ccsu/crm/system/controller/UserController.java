@@ -8,7 +8,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -45,18 +47,21 @@ public class UserController {
         return Result.success(userService.selectSysByPage(current, size, sysUser));
     }
 
-    @PostMapping("/insert")
-    @Operation(summary = "新增用户", description = "创建一个新的系统用户")
-    public Result<Boolean> insert(@Parameter(description = "用户信息") @RequestBody SysUser user) {
-        return Result.success(userService.save(user));
+    @PostMapping(value = "/insert", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "新增用户", description = "创建新用户，可选上传头像")
+    public Result<Boolean> insert(
+            @Parameter(description = "用户信息") @RequestPart("user") SysUser user,
+            @Parameter(description = "头像文件") @RequestParam(value = "file", required = false) MultipartFile file) {
+        return Result.success(userService.saveWithAvatar(user, file));
     }
 
-    @PutMapping("/update/{id}")
-    @Operation(summary = "更新用户", description = "根据用户ID更新用户信息")
-    public Result<Boolean> updateById(@Parameter(description = "用户ID") @PathVariable Long id,
-                             @Parameter(description = "用户信息") @RequestBody SysUser user) {
-        user.setId(id);
-        return Result.success(userService.updateById(user));
+    @PutMapping(value = "/update/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "更新用户", description = "根据用户ID更新用户信息，可选上传头像")
+    public Result<Boolean> updateById(
+            @Parameter(description = "用户ID") @PathVariable Long id,
+            @Parameter(description = "用户信息") @RequestPart("user") SysUser user,
+            @Parameter(description = "头像文件") @RequestParam(value = "file", required = false) MultipartFile file) {
+        return Result.success(userService.updateWithAvatar(id, user, file));
     }
 
     @DeleteMapping("/delete/{id}")

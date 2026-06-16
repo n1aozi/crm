@@ -40,14 +40,24 @@ export const getUsersByPage = (params: {
   return request.get('/sysUsers/page', { params })
 }
 
-// 新增用户
-export const insertUser = (user: SysUser): Promise<ApiResponse<boolean>> => {
-  return request.post('/sysUsers/insert', user)
+// 新增用户（multipart/form-data，支持头像上传）
+export const insertUser = (user: SysUser, file?: File): Promise<ApiResponse<boolean>> => {
+  const formData = new FormData()
+  formData.append('user', new Blob([JSON.stringify(user)], { type: 'application/json' }))
+  if (file) {
+    formData.append('file', file)
+  }
+  return request.post('/sysUsers/insert', formData)
 }
 
-// 更新用户
-export const updateUser = (id: number, user: SysUser): Promise<ApiResponse<boolean>> => {
-  return request.put(`/sysUsers/update/${id}`, user)
+// 更新用户（multipart/form-data，支持头像上传）
+export const updateUser = (id: number, user: SysUser, file?: File): Promise<ApiResponse<boolean>> => {
+  const formData = new FormData()
+  formData.append('user', new Blob([JSON.stringify(user)], { type: 'application/json' }))
+  if (file) {
+    formData.append('file', file)
+  }
+  return request.put(`/sysUsers/update/${id}`, formData)
 }
 
 // 删除用户

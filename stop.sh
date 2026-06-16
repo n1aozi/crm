@@ -15,10 +15,23 @@ stop_service() {
         if ps -p $pid > /dev/null 2>&1; then
             echo "停止 $name (PID: $pid)..."
             kill $pid
-            rm "$pid_file"
+            # 等待进程退出，最多等10秒
+            local count=0
+            while ps -p $pid > /dev/null 2>&1; do
+                sleep 1
+                count=$((count + 1))
+                if [ $count -ge 10 ]; then
+                    echo "$name 未响应，强制终止..."
+                    kill -9 $pid
+                    sleep 1
+                    break
+                fi
+            done
+            echo "$name 已停止"
+            rm -f "$pid_file"
         else
             echo "$name 未运行"
-            rm "$pid_file"
+            rm -f "$pid_file"
         fi
     else
         echo "$name 未运行"
