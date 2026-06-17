@@ -5,6 +5,8 @@
 package com.ccsu.crm.customer.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.ccsu.crm.common.annotation.RequiresPermission;
+import com.ccsu.crm.common.constant.Permissions;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.Customer;
 import com.ccsu.crm.customer.service.CustomerService;
@@ -12,16 +14,16 @@ import com.ccsu.crm.customer.vo.CustomerDetailVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/customers")
 @Tag(name = "客户管理", description = "客户的增删改查及业务操作接口")
+@RequiredArgsConstructor
 public class CustomerController {
 
-    @Autowired
-    private CustomerService customerService;
+    private final CustomerService customerService;
 
     @GetMapping("/page")
     @Operation(summary = "分页查询客户列表", description = "支持按名称、行业、来源、等级、地区、状态、负责人筛选")
@@ -54,12 +56,14 @@ public class CustomerController {
 
     @PostMapping
     @Operation(summary = "新增客户", description = "创建一个新的客户")
+    @RequiresPermission(Permissions.CUSTOMER_ADD)
     public Result<Boolean> insert(@Parameter(description = "客户信息") @RequestBody Customer customer) {
         return Result.success(customerService.save(customer));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "更新客户", description = "根据客户ID更新客户信息")
+    @RequiresPermission(Permissions.CUSTOMER_EDIT)
     public Result<Boolean> updateById(
             @Parameter(description = "客户ID") @PathVariable Long id,
             @Parameter(description = "客户信息") @RequestBody Customer customer) {
@@ -69,6 +73,7 @@ public class CustomerController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除客户", description = "根据客户ID逻辑删除客户")
+    @RequiresPermission(Permissions.CUSTOMER_DELETE)
     public Result<Boolean> removeById(
             @Parameter(description = "客户ID") @PathVariable Long id) {
         return Result.success(customerService.removeById(id));
@@ -76,6 +81,7 @@ public class CustomerController {
 
     @PostMapping("/{id}/assign")
     @Operation(summary = "分配负责人", description = "为客户分配负责人")
+    @RequiresPermission(Permissions.CUSTOMER_ASSIGN)
     public Result<Boolean> assignOwner(
             @Parameter(description = "客户ID") @PathVariable Long id,
             @Parameter(description = "负责人ID") @RequestParam Long ownerId) {
@@ -84,6 +90,7 @@ public class CustomerController {
 
     @PostMapping("/{id}/transfer")
     @Operation(summary = "转让客户", description = "将客户转让给其他负责人")
+    @RequiresPermission(Permissions.CUSTOMER_TRANSFER)
     public Result<Boolean> transferCustomer(
             @Parameter(description = "客户ID") @PathVariable Long id,
             @Parameter(description = "新负责人ID") @RequestParam Long newOwnerId) {
@@ -92,6 +99,7 @@ public class CustomerController {
 
     @PostMapping("/{id}/to-pool")
     @Operation(summary = "放入公海池", description = "将客户放入公海池")
+    @RequiresPermission(Permissions.CUSTOMER_POOL)
     public Result<Boolean> toPool(
             @Parameter(description = "客户ID") @PathVariable Long id) {
         return Result.success(customerService.toPool(id));

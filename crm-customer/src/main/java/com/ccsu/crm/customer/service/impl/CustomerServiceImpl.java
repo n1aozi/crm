@@ -9,19 +9,19 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ccsu.crm.common.dto.SysUserDTO;
+import com.ccsu.crm.common.feign.SystemUserClient;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.Customer;
 import com.ccsu.crm.customer.entity.CustomerContact;
 import com.ccsu.crm.customer.entity.CustomerTag;
-import com.ccsu.crm.customer.feign.SystemUserFeignClient;
-import com.ccsu.crm.customer.feign.dto.SysUserDTO;
 import com.ccsu.crm.customer.mapper.CustomerContactMapper;
 import com.ccsu.crm.customer.mapper.CustomerMapper;
 import com.ccsu.crm.customer.mapper.CustomerTagMapper;
 import com.ccsu.crm.customer.service.CustomerService;
 import com.ccsu.crm.customer.vo.CustomerDetailVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,16 +29,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> implements CustomerService {
 
-    @Autowired
-    private CustomerContactMapper customerContactMapper;
+    private final CustomerContactMapper customerContactMapper;
 
-    @Autowired
-    private CustomerTagMapper customerTagMapper;
+    private final CustomerTagMapper customerTagMapper;
 
-    @Autowired
-    private SystemUserFeignClient systemUserFeignClient;
+    private final SystemUserClient systemUserClient;
 
     @Override
     public IPage<Customer> selectCustomerByPage(long current, long size, Customer customer) {
@@ -66,7 +64,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> i
         // 查询负责人信息
         if (customer.getOwnerId() != null) {
             try {
-                Result<SysUserDTO> result = systemUserFeignClient.getUserById(customer.getOwnerId());
+                Result<SysUserDTO> result = systemUserClient.getUserById(customer.getOwnerId());
                 if (result != null && result.getCode() != null && result.getCode() == 200) {
                     vo.setOwner(result.getData());
                 }

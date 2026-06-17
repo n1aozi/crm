@@ -1,6 +1,7 @@
 package com.ccsu.crm.auth.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.ccsu.crm.common.enums.MenuType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -41,8 +42,8 @@ public class SysMenu {
     private String icon;
 
     @TableField("menu_type")
-    @Schema(description = "菜单类型（1目录，2菜单，3按钮）", example = "3")
-    private Integer menuType;
+    @Schema(description = "菜单类型", example = "BUTTON")
+    private MenuType menuType;
 
     @TableField("sort_order")
     @Schema(description = "排序", example = "1")

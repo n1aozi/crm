@@ -3,3 +3,4 @@ redis存token
 token从哪里来，apifox怎么登录，需要浏览器登录，获取token吗
 localstorge存本地token
 filter过滤token，未登录，登录过期，跳转登录页
+可视化报表

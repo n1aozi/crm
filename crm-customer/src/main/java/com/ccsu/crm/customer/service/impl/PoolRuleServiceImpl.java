@@ -13,20 +13,19 @@ import com.ccsu.crm.customer.mapper.CustomerMapper;
 import com.ccsu.crm.customer.mapper.FollowRecordMapper;
 import com.ccsu.crm.customer.mapper.PoolRuleMapper;
 import com.ccsu.crm.customer.service.PoolRuleService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class PoolRuleServiceImpl extends ServiceImpl<PoolRuleMapper, PoolRule> implements PoolRuleService {
 
-    @Autowired
-    private CustomerMapper customerMapper;
+    private final CustomerMapper customerMapper;
 
-    @Autowired
-    private FollowRecordMapper followRecordMapper;
+    private final FollowRecordMapper followRecordMapper;
 
     @Override
     public boolean executeRecycle() {

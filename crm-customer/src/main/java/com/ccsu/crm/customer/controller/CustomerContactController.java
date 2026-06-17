@@ -10,7 +10,7 @@ import com.ccsu.crm.customer.service.CustomerContactService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,10 +18,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/contacts")
 @Tag(name = "联系人管理", description = "客户联系人的增删改查接口")
+@RequiredArgsConstructor
 public class CustomerContactController {
 
-    @Autowired
-    private CustomerContactService customerContactService;
+    private final CustomerContactService customerContactService;
 
     @GetMapping("/customer/{customerId}")
     @Operation(summary = "查询客户联系人", description = "获取某客户的所有联系人列表")

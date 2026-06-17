@@ -4,8 +4,8 @@
  */
 package com.ccsu.crm.customer.vo;
 
+import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.customer.entity.CustomerContact;
-import com.ccsu.crm.customer.feign.dto.SysUserDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

@@ -10,16 +10,16 @@ import com.ccsu.crm.customer.service.CustomerProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/customer-profiles")
 @Tag(name = "客户画像管理", description = "客户画像的查询和更新接口")
+@RequiredArgsConstructor
 public class CustomerProfileController {
 
-    @Autowired
-    private CustomerProfileService customerProfileService;
+    private final CustomerProfileService customerProfileService;
 
     @GetMapping("/{customerId}")
     @Operation(summary = "查询客户画像", description = "根据客户ID查询画像信息")

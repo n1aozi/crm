@@ -1,4 +1,5 @@
 import request from '@/api/request'
+import { SysUser } from '@/types/user'
 
 export interface LoginRequest {
   username: string
@@ -21,18 +22,6 @@ export interface LoginResponse {
   realName: string
   roles: string[]
   permissions: string[]
-}
-
-export interface SysUser {
-  id: number
-  username: string
-  realName: string
-  phone: string
-  email: string
-  avatar: string
-  status: number
-  createTime: string
-  updateTime: string
 }
 
 interface ApiResponse<T = any> {

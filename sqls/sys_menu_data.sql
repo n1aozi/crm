@@ -32,4 +32,7 @@ INSERT INTO sys_menu (parent_id, menu_name, menu_code, path, component, icon, me
 (7, '新增客户', 'customer:add', NULL, NULL, NULL, 3, 1, 1, 0),
 (7, '编辑客户', 'customer:edit', NULL, NULL, NULL, 3, 2, 1, 0),
 (7, '删除客户', 'customer:delete', NULL, NULL, NULL, 3, 3, 1, 0),
-(7, '领取客户', 'customer:claim', NULL, NULL, NULL, 3, 4, 1, 0);
+(7, '领取客户', 'customer:claim', NULL, NULL, NULL, 3, 4, 1, 0),
+(7, '转让客户', 'customer:transfer', NULL, NULL, NULL, 3, 5, 1, 0),
+(7, '分配客户', 'customer:assign', NULL, NULL, NULL, 3, 6, 1, 0),
+(7, '放入公海', 'customer:pool', NULL, NULL, NULL, 3, 7, 1, 0);

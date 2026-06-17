@@ -10,7 +10,7 @@ import com.ccsu.crm.customer.service.FollowRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,10 +18,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/follow-records")
 @Tag(name = "跟进记录管理", description = "客户跟进记录的增删改查接口")
+@RequiredArgsConstructor
 public class FollowRecordController {
 
-    @Autowired
-    private FollowRecordService followRecordService;
+    private final FollowRecordService followRecordService;
 
     @GetMapping("/customer/{customerId}")
     @Operation(summary = "查询客户跟进记录", description = "获取某客户的所有跟进记录（按时间倒序）")

@@ -19,11 +19,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/api/**")
+                .addPathPatterns("/**")
                 .excludePathPatterns(
-                        "/api/v1/auth/login",
-                        "/api/v1/auth/register",
-                        "/api/v1/auth/refresh",
+                        "/auth/login",
+                        "/auth/register",
+                        "/auth/refresh",
                         "/actuator/**",
                         "/swagger-ui/**",
                         "/v3/api-docs/**"

@@ -10,7 +10,7 @@ import com.ccsu.crm.customer.service.PoolRuleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,10 +18,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/pool-rules")
 @Tag(name = "公海池规则管理", description = "公海池回收规则的增删改查及执行接口")
+@RequiredArgsConstructor
 public class PoolRuleController {
 
-    @Autowired
-    private PoolRuleService poolRuleService;
+    private final PoolRuleService poolRuleService;
 
     @GetMapping
     @Operation(summary = "查询所有规则", description = "获取所有公海池回收规则")

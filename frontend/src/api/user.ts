@@ -1,18 +1,5 @@
 import request from '@/api/request'
-
-interface SysUser {
-  id?: number
-  username: string
-  password: string
-  realName: string
-  phone: string
-  email: string
-  avatar: string
-  status: number
-  createTime?: string
-  updateTime?: string
-  deleted?: number
-}
+import { SysUserWithPassword as SysUser } from '@/types/user'
 
 interface ApiResponse<T = any> {
   code: number

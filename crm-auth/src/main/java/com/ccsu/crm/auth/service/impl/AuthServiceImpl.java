@@ -1,15 +1,16 @@
 package com.ccsu.crm.auth.service.impl;
 
-import com.ccsu.crm.auth.client.SystemUserClient;
 import com.ccsu.crm.auth.dto.LoginRequest;
 import com.ccsu.crm.auth.dto.LoginResponse;
 import com.ccsu.crm.auth.dto.RegisterRequest;
-import com.ccsu.crm.auth.dto.UserDTO;
 import com.ccsu.crm.auth.mapper.SysMenuMapper;
 import com.ccsu.crm.auth.mapper.SysUserRoleMapper;
 import com.ccsu.crm.auth.service.AuthService;
 import com.ccsu.crm.auth.util.JwtUtil;
+import com.ccsu.crm.common.dto.SysUserDTO;
+import com.ccsu.crm.common.enums.MenuType;
 import com.ccsu.crm.common.exception.BusinessException;
+import com.ccsu.crm.common.feign.SystemUserClient;
 import com.ccsu.crm.common.result.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +38,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginResponse login(LoginRequest request) {
         // 查询用户
-        UserDTO user = findByUsername(request.getUsername());
+        SysUserDTO user = findByUsername(request.getUsername());
         if (user == null) {
             throw new BusinessException("用户名或密码错误");
         }
@@ -74,13 +75,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void register(RegisterRequest request) {
         // 检查用户名是否已存在
-        UserDTO existingUser = findByUsername(request.getUsername());
+        SysUserDTO existingUser = findByUsername(request.getUsername());
         if (existingUser != null) {
             throw new BusinessException("用户名已存在");
         }
 
         // 通过Feign调用system服务创建用户
-        UserDTO user = new UserDTO();
+        SysUserDTO user = new SysUserDTO();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRealName(request.getRealName());
@@ -100,7 +101,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Long userId = jwtUtil.getUserIdFromToken(refreshToken);
-        UserDTO user = findByUserId(userId);
+        SysUserDTO user = findByUserId(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
@@ -123,8 +124,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public UserDTO findByUsername(String username) {
-        Result<UserDTO> result = systemUserClient.getUserByUsername(username);
+    public SysUserDTO findByUsername(String username) {
+        Result<SysUserDTO> result = systemUserClient.getUserByUsername(username);
         if (result == null || result.getData() == null) {
             return null;
         }
@@ -132,8 +133,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public UserDTO findByUserId(Long userId) {
-        Result<UserDTO> result = systemUserClient.getUserById(userId);
+    public SysUserDTO findByUserId(Long userId) {
+        Result<SysUserDTO> result = systemUserClient.getUserById(userId);
         if (result == null || result.getData() == null) {
             return null;
         }
@@ -164,7 +165,7 @@ public class AuthServiceImpl implements AuthService {
      * @return 权限编码列表
      */
     private List<String> getUserPermissions(Long userId) {
-        List<String> permissions = sysMenuMapper.selectPermissionCodesByUserId(userId);
+        List<String> permissions = sysMenuMapper.selectPermissionCodesByUserId(userId, MenuType.BUTTON.getCode());
         return permissions != null ? permissions : Collections.emptyList();
     }
 }

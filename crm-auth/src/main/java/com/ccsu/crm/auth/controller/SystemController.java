@@ -1,7 +1,7 @@
 package com.ccsu.crm.auth.controller;
 
-import com.ccsu.crm.auth.dto.UserDTO;
 import com.ccsu.crm.auth.service.AuthService;
+import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,8 +25,8 @@ public class SystemController {
 
     @Operation(summary = "根据用户ID查询用户信息")
     @GetMapping("/user/{userId}")
-    public Result<UserDTO> getUserById(@PathVariable Long userId) {
-        UserDTO user = authService.findByUserId(userId);
+    public Result<SysUserDTO> getUserById(@PathVariable Long userId) {
+        SysUserDTO user = authService.findByUserId(userId);
         if (user != null) {
             user.setPassword(null);
         }
@@ -36,7 +36,7 @@ public class SystemController {
     @Operation(summary = "验证Token有效性")
     @GetMapping("/token/validate")
     public Result<Map<String, Object>> validateToken(@RequestParam Long userId) {
-        UserDTO user = authService.findByUserId(userId);
+        SysUserDTO user = authService.findByUserId(userId);
         Map<String, Object> result = new HashMap<>();
         result.put("valid", user != null && user.getStatus() == 1);
         result.put("userId", userId);

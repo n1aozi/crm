@@ -11,7 +11,7 @@ import com.ccsu.crm.customer.service.CustomerTagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,10 +19,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/customer-tags")
 @Tag(name = "客户标签管理", description = "客户标签的增删改查接口")
+@RequiredArgsConstructor
 public class CustomerTagController {
 
-    @Autowired
-    private CustomerTagService customerTagService;
+    private final CustomerTagService customerTagService;
 
     @GetMapping("/customer/{customerId}")
     @Operation(summary = "查询客户标签", description = "获取某客户的所有标签")
