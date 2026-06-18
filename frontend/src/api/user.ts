@@ -1,5 +1,5 @@
 import request from '@/api/request'
-import { SysUserWithPassword as SysUser } from '@/types/user'
+import type { SysUserWithPassword as SysUser } from '@/types/user'
 
 interface ApiResponse<T = any> {
   code: number

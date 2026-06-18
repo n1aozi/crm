@@ -1,5 +1,6 @@
 -- ============================
 -- 用户角色关联数据
+-- sys_role表的ID为 1=ADMIN, 2=SALES, 3=MANAGER
 -- ============================
 INSERT INTO sys_user_role (user_id, role_id) VALUES
 (1, 1),  -- admin 为超级管理员
