@@ -13,6 +13,9 @@ import com.ccsu.crm.common.utils.OSSUtil;
 import com.ccsu.crm.system.entity.SysUser;
 import com.ccsu.crm.system.mapper.SysUserMapper;
 import com.ccsu.crm.system.service.UserService;
+
+import lombok.RequiredArgsConstructor;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,10 +26,11 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements UserService {
 
-    @Autowired
-    private OSSUtil ossUtil;
+    
+    private final OSSUtil ossUtil;
 
     @Override
     public IPage<SysUser> selectSysByPage(long current, long size, SysUser sysUser) {

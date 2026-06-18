@@ -5,11 +5,18 @@ spring:
   cloud:
     gateway:
       routes:
-        # 认证服务路由
+        # 认证服务路由（前端路径带 /v1/ 前缀）
         - id: crm-auth
           uri: lb://crm-auth
           predicates:
-            - Path=/api/auth/**, /api/system/**
+            - Path=/api/v1/auth/**
+          filters:
+            - StripPrefix=2
+        # 认证服务-系统接口路由
+        - id: crm-auth-system
+          uri: lb://crm-auth
+          predicates:
+            - Path=/api/system/**
           filters:
             - StripPrefix=1
         # 系统服务路由（用户管理等）

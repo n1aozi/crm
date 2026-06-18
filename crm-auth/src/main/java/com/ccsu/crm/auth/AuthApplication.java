@@ -13,7 +13,7 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @SpringBootApplication
 @EnableDiscoveryClient
-@EnableFeignClients
+@EnableFeignClients(basePackages = "com.ccsu.crm.common.feign")
 @ComponentScan("com.ccsu.crm")
 @MapperScan("com.ccsu.crm.auth.mapper")
 public class AuthApplication {

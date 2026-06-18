@@ -1,5 +1,5 @@
 import request from '@/api/request'
-import { SysUser } from '@/types/user'
+import type { SysUser } from '@/types/user'
 
 export interface LoginRequest {
   username: string

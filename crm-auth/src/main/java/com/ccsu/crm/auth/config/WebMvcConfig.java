@@ -24,6 +24,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/auth/login",
                         "/auth/register",
                         "/auth/refresh",
+                        "/v1/auth/login",
+                        "/v1/auth/register",
+                        "/v1/auth/refresh",
                         "/actuator/**",
                         "/swagger-ui/**",
                         "/v3/api-docs/**"

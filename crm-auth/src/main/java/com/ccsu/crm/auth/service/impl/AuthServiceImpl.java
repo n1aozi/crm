@@ -33,7 +33,7 @@ public class AuthServiceImpl implements AuthService {
     private final SysUserRoleMapper sysUserRoleMapper;
     private final SysMenuMapper sysMenuMapper;
     private final JwtUtil jwtUtil;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final BCryptPasswordEncoder passwordEncoder;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -42,6 +42,11 @@ public class AuthServiceImpl implements AuthService {
         if (user == null) {
             throw new BusinessException("用户名或密码错误");
         }
+
+        // 调试日志
+        log.info("输入密码: {}", request.getPassword());
+        log.info("数据库密码: {}", user.getPassword());
+        log.info("密码匹配结果: {}", passwordEncoder.matches(request.getPassword(), user.getPassword()));
 
         // 验证密码
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {

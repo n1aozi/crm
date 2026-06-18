@@ -1,8 +1,6 @@
 ---
 alwaysApply: false
-description: 在执行一次拉取或者提交后进行查看
 ---
-
 基于JAVA SpringBoot的智能办公系统开发实训方案，使用Spring boot，Mysql，RabbitMq，Elasticsearch、MinIO，Redis Template，Vue3、ElementPlus、UniApp、 ECharts 等技术栈。
 
 # CRM 项目已实现功能

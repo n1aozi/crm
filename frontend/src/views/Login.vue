@@ -141,6 +141,7 @@ const handleLogin = async () => {
     if (!valid) return
     loading.value = true
     try {
+      console.log('登录信息:', loginForm)
       const res = await login(loginForm)
       if (res.code === 200) {
         const { accessToken, refreshToken, userId, username, realName, roles, permissions } = res.data

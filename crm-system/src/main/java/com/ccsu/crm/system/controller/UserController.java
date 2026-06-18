@@ -1,6 +1,7 @@
 package com.ccsu.crm.system.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.system.entity.SysUser;
 import com.ccsu.crm.system.service.UserService;
@@ -22,14 +23,35 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    /**
+     * 将 SysUser 转换为 SysUserDTO
+     */
+    private SysUserDTO convertToDTO(SysUser user) {
+        if (user == null) {
+            return null;
+        }
+        SysUserDTO dto = new SysUserDTO();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setPassword(user.getPassword());
+        dto.setRealName(user.getRealName());
+        dto.setPhone(user.getPhone());
+        dto.setEmail(user.getEmail());
+        dto.setAvatar(user.getAvatar());
+        dto.setStatus(user.getStatus());
+        dto.setCreateTime(user.getCreateTime());
+        dto.setUpdateTime(user.getUpdateTime());
+        return dto;
+    }
+
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID查询用户", description = "根据用户ID获取用户详细信息")
-    public Result<SysUser> getById(@Parameter(description = "用户ID") @PathVariable Long id) {
+    public Result<SysUserDTO> getById(@Parameter(description = "用户ID") @PathVariable Long id) {
         SysUser user = userService.getById(id);
         if (user == null) {
             return Result.error("用户不存在");
         }
-        return Result.success(user);
+        return Result.success(convertToDTO(user));
     }
 
     @GetMapping
@@ -72,12 +94,12 @@ public class UserController {
 
     @GetMapping("/getByUsername")
     @Operation(summary = "根据用户名查询用户", description = "供内部服务调用，根据用户名获取用户信息")
-    public Result<SysUser> getByUsername(@Parameter(description = "用户名") @RequestParam String username) {
+    public Result<SysUserDTO> getByUsername(@Parameter(description = "用户名") @RequestParam String username) {
         SysUser user = userService.findByUsername(username);
         if (user == null) {
             return Result.success(null);
         }
-        return Result.success(user);
+        return Result.success(convertToDTO(user));
     }
 
     @PostMapping("/create")
