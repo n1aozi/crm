@@ -1,0 +1,19 @@
+# Redis配置
+# 此文件需要上传到Nacos配置中心
+# Namespace: 2384cdb1-6655-4069-a469-2c21fd6eb8df
+# Data ID: common-redis.yml
+# Group: DEFAULT_GROUP
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0

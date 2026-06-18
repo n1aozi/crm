@@ -54,6 +54,7 @@ public interface AuthService {
      * 用户登出
      *
      * @param userId 用户ID
+     * @param accessToken 访问令牌
      */
-    void logout(Long userId);
+    void logout(Long userId, String accessToken);
 }

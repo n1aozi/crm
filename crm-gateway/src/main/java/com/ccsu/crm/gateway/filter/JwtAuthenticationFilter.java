@@ -1,5 +1,6 @@
 package com.ccsu.crm.gateway.filter;
 
+import com.ccsu.crm.common.service.TokenService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -32,6 +34,12 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     @Value("${jwt.secret:crm-system-secret-key-must-be-at-least-256-bits}")
     private String secret;
+
+    private final TokenService tokenService;
+
+    public JwtAuthenticationFilter(TokenService tokenService) {
+        this.tokenService = tokenService;
+    }
 
     /**
      * 白名单路径，不需要鉴权
@@ -58,6 +66,12 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         String token = getToken(request);
         if (!StringUtils.hasText(token)) {
             return unauthorized(exchange, "未提供认证令牌");
+        }
+
+        // 检查Token是否在黑名单中
+        if (tokenService.isBlacklisted(token)) {
+            log.warn("检测到黑名单Token访问，path={}", path);
+            return unauthorized(exchange, "认证令牌已失效");
         }
 
         // 校验Token
@@ -91,9 +105,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     /**
-     * 从请求头获取Token
+     * 从请求获取Token（优先从Cookie获取，兼容Authorization头）
      */
     private String getToken(ServerHttpRequest request) {
+        // 优先从Cookie获取
+        HttpCookie cookie = request.getCookies().getFirst("access_token");
+        if (cookie != null && StringUtils.hasText(cookie.getValue())) {
+            return cookie.getValue();
+        }
+
+        // 兼容Authorization头
         String bearerToken = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
             return bearerToken.substring(7);

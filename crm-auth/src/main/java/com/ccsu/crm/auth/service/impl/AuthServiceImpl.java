@@ -6,6 +6,7 @@ import com.ccsu.crm.auth.dto.RegisterRequest;
 import com.ccsu.crm.auth.mapper.SysMenuMapper;
 import com.ccsu.crm.auth.mapper.SysUserRoleMapper;
 import com.ccsu.crm.auth.service.AuthService;
+import com.ccsu.crm.auth.service.TokenService;
 import com.ccsu.crm.auth.util.JwtUtil;
 import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.enums.MenuType;
@@ -34,6 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final SysMenuMapper sysMenuMapper;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -63,6 +65,9 @@ public class AuthServiceImpl implements AuthService {
         List<String> permissions = getUserPermissions(user.getId());
         String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String refreshToken = jwtUtil.generateRefreshToken(user.getId());
+
+        // 存储refreshToken到Redis
+        tokenService.storeRefreshToken(user.getId(), refreshToken);
 
         log.info("用户 {} 登录成功", user.getUsername());
 
@@ -106,6 +111,12 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Long userId = jwtUtil.getUserIdFromToken(refreshToken);
+
+        // 验证Redis中的refreshToken
+        if (!tokenService.validateRefreshToken(userId, refreshToken)) {
+            throw new BusinessException("刷新令牌无效或已被撤销");
+        }
+
         SysUserDTO user = findByUserId(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
@@ -116,6 +127,9 @@ public class AuthServiceImpl implements AuthService {
         List<String> permissions = getUserPermissions(user.getId());
         String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), roles, permissions);
         String newRefreshToken = jwtUtil.generateRefreshToken(user.getId());
+
+        // 更新Redis中的refreshToken
+        tokenService.storeRefreshToken(user.getId(), newRefreshToken);
 
         return LoginResponse.builder()
                 .accessToken(newAccessToken)
@@ -147,9 +161,15 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void logout(Long userId) {
-        log.info("用户 {} 已登出", userId);
-        // 可以在这里实现Token黑名单等逻辑
+    public void logout(Long userId, String accessToken) {
+        // 将accessToken加入黑名单
+        long expireSeconds = jwtUtil.getAccessTokenExpireSeconds();
+        tokenService.addToBlacklist(accessToken, expireSeconds);
+
+        // 删除Redis中的refreshToken
+        tokenService.deleteRefreshToken(userId);
+
+        log.info("用户 {} 已登出，token已加入黑名单", userId);
     }
 
     /**

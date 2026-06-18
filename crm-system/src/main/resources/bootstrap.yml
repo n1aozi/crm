@@ -16,3 +16,5 @@ spring:
             refresh: true
           - data-id: common-rabbitmq.yml
             refresh: true
+          - data-id: common-redis.yml
+            refresh: true

@@ -113,4 +113,18 @@ public class JwtUtil {
     private SecretKey getSecretKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
+
+    /**
+     * 获取accessToken过期时间（秒）
+     */
+    public int getAccessTokenExpireSeconds() {
+        return expiration.intValue() / 1000;
+    }
+
+    /**
+     * 获取refreshToken过期时间（秒）
+     */
+    public int getRefreshTokenExpireSeconds() {
+        return (expiration.intValue() * 7) / 1000;
+    }
 }

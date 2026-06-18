@@ -12,41 +12,23 @@ export interface UserInfo {
 export const useUserStore = defineStore('user', {
   state: () => ({
     userInfo: null as UserInfo | null,
-    token: localStorage.getItem('access_token') || '',
-    refreshToken: localStorage.getItem('refresh_token') || ''
+    // 移除 token 和 refreshToken 状态，Cookie会自动管理
   }),
 
   getters: {
-    isLoggedIn: (state) => !!state.token,
+    isLoggedIn: (state) => !!state.userInfo,
     userName: (state) => state.userInfo?.username || ''
   },
 
   actions: {
     setUserInfo(userInfo: UserInfo) {
       this.userInfo = userInfo
+      // 只存储用户信息，不存储token
       localStorage.setItem('user_info', JSON.stringify(userInfo))
     },
 
-    setToken(token: string) {
-      this.token = token
-      localStorage.setItem('access_token', token)
-    },
-
-    setRefreshToken(refreshToken: string) {
-      this.refreshToken = refreshToken
-      localStorage.setItem('refresh_token', refreshToken)
-    },
-
     initFromStorage() {
-      const token = localStorage.getItem('access_token')
-      const refreshToken = localStorage.getItem('refresh_token')
       const userInfoStr = localStorage.getItem('user_info')
-      if (token) {
-        this.token = token
-      }
-      if (refreshToken) {
-        this.refreshToken = refreshToken
-      }
       if (userInfoStr) {
         try {
           this.userInfo = JSON.parse(userInfoStr)
@@ -58,10 +40,7 @@ export const useUserStore = defineStore('user', {
 
     logout() {
       this.userInfo = null
-      this.token = ''
-      this.refreshToken = ''
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
+      // 只清除用户信息，Cookie由后端管理
       localStorage.removeItem('user_info')
     }
   }

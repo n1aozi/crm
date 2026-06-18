@@ -12,33 +12,30 @@ interface ApiResponse<T = any> {
 
 const request: AxiosInstance = axios.create({
   baseURL: '/api',
-  timeout: 10000
+  timeout: 10000,
+  withCredentials: true // 自动携带Cookie
 })
 
 // 是否正在刷新token
 let isRefreshing = false
 // 等待token刷新的请求队列
-let refreshSubscribers: Array<(token: string) => void> = []
+let refreshSubscribers: Array<() => void> = []
 
 // 订阅token刷新
-function subscribeTokenRefresh(callback: (token: string) => void) {
+function subscribeTokenRefresh(callback: () => void) {
   refreshSubscribers.push(callback)
 }
 
-// 通知所有订阅者新token
-function onTokenRefreshed(newToken: string) {
-  refreshSubscribers.forEach((callback) => callback(newToken))
+// 通知所有订阅者token已刷新
+function onTokenRefreshed() {
+  refreshSubscribers.forEach((callback) => callback())
   refreshSubscribers = []
 }
 
 // 请求拦截器
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const userStore = useUserStore()
-    const token = userStore.token
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
+    // Cookie会自动携带，无需手动添加Authorization头
     return config
   },
   (error) => {
@@ -56,19 +53,11 @@ request.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       const userStore = useUserStore()
-      const refreshTokenValue = userStore.refreshToken
-
-      if (!refreshTokenValue) {
-        userStore.logout()
-        router.push('/login')
-        return Promise.reject(error)
-      }
 
       if (isRefreshing) {
         // 等待token刷新完成后重试
         return new Promise((resolve) => {
-          subscribeTokenRefresh((newToken: string) => {
-            originalRequest.headers!.Authorization = `Bearer ${newToken}`
+          subscribeTokenRefresh(() => {
             resolve(request(originalRequest))
           })
         })
@@ -78,13 +67,19 @@ request.interceptors.response.use(
       isRefreshing = true
 
       try {
-        const res = await refreshToken(refreshTokenValue)
+        // 调用刷新token接口（Cookie会自动携带refresh_token）
+        const res = await refreshToken()
         if (res.code === 200) {
-          const { accessToken, refreshToken: newRefreshToken } = res.data
-          userStore.setToken(accessToken)
-          userStore.setRefreshToken(newRefreshToken)
-          onTokenRefreshed(accessToken)
-          originalRequest.headers!.Authorization = `Bearer ${accessToken}`
+          // 更新用户信息
+          userStore.setUserInfo({
+            id: res.data.userId,
+            username: res.data.username,
+            realName: res.data.realName,
+            avatar: '',
+            roles: res.data.roles,
+            permissions: res.data.permissions
+          })
+          onTokenRefreshed()
           return request(originalRequest)
         }
       } catch (refreshError) {

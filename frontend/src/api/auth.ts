@@ -40,9 +40,9 @@ export const register = (data: RegisterRequest): Promise<ApiResponse<void>> => {
   return request.post('/v1/auth/register', data)
 }
 
-// 刷新Token
-export const refreshToken = (refreshToken: string): Promise<ApiResponse<LoginResponse>> => {
-  return request.post('/v1/auth/refresh', null, { params: { refreshToken } })
+// 刷新Token（Cookie会自动携带refresh_token）
+export const refreshToken = (): Promise<ApiResponse<LoginResponse>> => {
+  return request.post('/v1/auth/refresh')
 }
 
 // 用户登出

@@ -39,8 +39,8 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   const userStore = useUserStore()
 
-  // 初始化存储（从localStorage读取）
-  if (!userStore.token && localStorage.getItem('access_token')) {
+  // 初始化存储（从localStorage读取用户信息）
+  if (!userStore.userInfo && localStorage.getItem('user_info')) {
     userStore.initFromStorage()
   }
 
@@ -72,6 +72,10 @@ router.beforeEach(async (to, _from, next) => {
       }
     } catch (error) {
       console.error('获取用户信息失败', error)
+      // 获取用户信息失败，可能token已过期，跳转到登录页
+      userStore.logout()
+      next('/login')
+      return
     }
   }
 
