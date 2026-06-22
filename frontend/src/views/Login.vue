@@ -144,9 +144,7 @@ const handleLogin = async () => {
       console.log('登录信息:', loginForm)
       const res = await login(loginForm)
       if (res.code === 200) {
-        const { accessToken, refreshToken, userId, username, realName, roles, permissions } = res.data
-        userStore.setToken(accessToken)
-        userStore.setRefreshToken(refreshToken)
+        const { userId, username, realName, roles, permissions } = res.data
         userStore.setUserInfo({
           id: userId,
           username,

@@ -1,2 +1,5 @@
 server:
   port: 8084
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml

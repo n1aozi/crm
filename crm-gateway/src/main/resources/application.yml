@@ -30,6 +30,6 @@ spring:
         - id: crm-customer
           uri: lb://crm-customer
           predicates:
-            - Path=/api/customers/**, /api/contacts/**, /api/follow-records/**, /api/customer-tags/**, /api/customer-profiles/**, /api/pool-rules/**
+            - Path=/api/customers/**, /api/contacts/**, /api/follow-records/**, /api/customer-tags/**, /api/customer-profiles/**, /api/pool-rules/**, /api/statistics/**
           filters:
             - StripPrefix=1
