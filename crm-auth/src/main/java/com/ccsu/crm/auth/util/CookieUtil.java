@@ -23,11 +23,10 @@ public class CookieUtil {
     public static Cookie createHttpOnlyCookie(String name, String value, int maxAge) {
         Cookie cookie = new Cookie(name, value);
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(false);
         cookie.setPath("/");
         cookie.setMaxAge(maxAge);
-        // 设置SameSite属性（需要Servlet 4.0+）
-        // cookie.setAttribute("SameSite", "Strict");
+        cookie.setAttribute("SameSite", "Strict");
         return cookie;
     }
 
@@ -40,9 +39,10 @@ public class CookieUtil {
     public static Cookie createClearCookie(String name) {
         Cookie cookie = new Cookie(name, null);
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(false);
         cookie.setPath("/");
         cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", "Strict");
         return cookie;
     }
 }

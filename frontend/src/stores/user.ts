@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { MenuItem } from '@/api/menu'
 
 export interface UserInfo {
   id: number
@@ -12,22 +13,36 @@ export interface UserInfo {
 export const useUserStore = defineStore('user', {
   state: () => ({
     userInfo: null as UserInfo | null,
-    // 移除 token 和 refreshToken 状态，Cookie会自动管理
+    menus: [] as MenuItem[],
+    verified: false as boolean, // 是否已经过后端验证
   }),
 
   getters: {
-    isLoggedIn: (state) => !!state.userInfo,
-    userName: (state) => state.userInfo?.username || ''
+    isLoggedIn: (state) => !!state.userInfo && state.verified,
+    userName: (state) => state.userInfo?.username || '',
+    permissions: (state) => state.userInfo?.permissions || [],
+    hasPermission: (state) => {
+      return (permission: string): boolean => {
+        const perms = state.userInfo?.permissions || []
+        return perms.includes(permission)
+      }
+    }
   },
 
   actions: {
     setUserInfo(userInfo: UserInfo) {
       this.userInfo = userInfo
-      // 只存储用户信息，不存储token
+      this.verified = true
       localStorage.setItem('user_info', JSON.stringify(userInfo))
     },
 
-    initFromStorage() {
+    setMenus(menus: MenuItem[]) {
+      this.menus = menus
+      localStorage.setItem('user_menus', JSON.stringify(menus))
+    },
+
+    /** 仅从localStorage恢复缓存数据（不标记为已验证），用于刷新时先恢复UI再异步验证 */
+    initFromCache() {
       const userInfoStr = localStorage.getItem('user_info')
       if (userInfoStr) {
         try {
@@ -36,12 +51,23 @@ export const useUserStore = defineStore('user', {
           console.error('解析用户信息失败', e)
         }
       }
+      const menusStr = localStorage.getItem('user_menus')
+      if (menusStr) {
+        try {
+          this.menus = JSON.parse(menusStr)
+        } catch (e) {
+          console.error('解析菜单信息失败', e)
+        }
+      }
+      // 注意：不设置 verified=true，仍需后端验证
     },
 
     logout() {
       this.userInfo = null
-      // 只清除用户信息，Cookie由后端管理
+      this.menus = []
+      this.verified = false
       localStorage.removeItem('user_info')
+      localStorage.removeItem('user_menus')
     }
   }
 })

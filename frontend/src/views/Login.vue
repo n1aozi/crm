@@ -101,6 +101,7 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { login, register } from '@/api/auth'
+import { getUserMenus } from '@/api/menu'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -153,6 +154,15 @@ const handleLogin = async () => {
           roles,
           permissions
         })
+        // 获取用户菜单
+        try {
+          const menuRes = await getUserMenus()
+          if (menuRes.code === 200) {
+            userStore.setMenus(menuRes.data)
+          }
+        } catch (e) {
+          console.error('获取菜单失败', e)
+        }
         ElMessage.success('登录成功')
         router.push('/home')
       } else {

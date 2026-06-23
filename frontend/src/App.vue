@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { logoutApi } from '@/api/auth'
+import type { MenuItem } from '@/api/menu'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -48,9 +49,22 @@ const goToLogin = () => {
           class="app-menu"
           router
         >
+          <!-- 首页固定显示 -->
           <el-menu-item index="/home">首页</el-menu-item>
-          <el-menu-item index="/users">用户管理</el-menu-item>
-          <el-menu-item index="/statistics/sales">销售报表</el-menu-item>
+          <!-- 动态菜单 -->
+          <template v-for="menu in userStore.menus" :key="menu.id">
+            <el-sub-menu v-if="menu.children && menu.children.length > 0" :index="menu.path">
+              <template #title>{{ menu.menuName }}</template>
+              <el-menu-item
+                v-for="child in menu.children"
+                :key="child.id"
+                :index="child.path"
+              >
+                {{ child.menuName }}
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="menu.path">{{ menu.menuName }}</el-menu-item>
+          </template>
         </el-menu>
         <div class="user-info">
           <template v-if="userStore.isLoggedIn">
@@ -107,6 +121,15 @@ const goToLogin = () => {
 
 .app-menu .el-menu-item.is-active {
   background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* 子菜单标题样式 */
+.app-menu :deep(.el-sub-menu__title) {
+  color: #fff;
+}
+
+.app-menu :deep(.el-sub-menu__title:hover) {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .user-info {

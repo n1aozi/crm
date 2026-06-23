@@ -8,19 +8,19 @@ INSERT INTO sys_menu (parent_id, menu_name, menu_code, path, component, icon, me
 (0, '数据统计', 'statistics', '/statistics', NULL, 'DataAnalysis', 1, 2, 1, 0),
 
 -- 系统管理子菜单
-(1, '用户管理', 'user', 'users', 'system/users', 'UserFilled', 2, 1, 1, 0),
-(1, '角色管理', 'role', 'roles', 'system/roles', 'Avatar', 2, 2, 1, 0),
-(1, '菜单管理', 'menu', 'menus', 'system/menus', 'Menu', 2, 3, 1, 0),
+(1, '用户管理', 'user', '/users', 'system/users', 'UserFilled', 2, 1, 1, 0),
+(1, '角色管理', 'role', '/roles', 'system/roles', 'Avatar', 2, 2, 1, 0),
+(1, '菜单管理', 'menu', '/menus', 'system/menus', 'Menu', 2, 3, 1, 0),
 
 -- 客户管理子菜单
-(2, '客户列表', 'customerList', 'list', 'customer/list', 'List', 2, 1, 1, 0),
-(2, '联系人管理', 'contact', 'contacts', 'customer/contacts', 'Phone', 2, 2, 1, 0),
-(2, '跟进记录', 'followRecord', 'follows', 'customer/follows', 'EditPen', 2, 3, 1, 0),
-(2, '公海池', 'publicPool', 'pool', 'customer/pool', 'Shop', 2, 4, 1, 0),
+(2, '客户列表', 'customerList', '/customers', 'customer/list', 'List', 2, 1, 1, 0),
+(2, '联系人管理', 'contact', '/contacts', 'customer/contacts', 'Phone', 2, 2, 1, 0),
+(2, '跟进记录', 'followRecord', '/follows', 'customer/follows', 'EditPen', 2, 3, 1, 0),
+(2, '公海池', 'publicPool', '/pool', 'customer/pool', 'Shop', 2, 4, 1, 0),
 
 -- 数据统计子菜单
-(3, '客户分析', 'customerAnalysis', 'customer', 'statistics/customer', 'PieChart', 2, 1, 1, 0),
-(3, '销售分析', 'salesAnalysis', 'sales', 'statistics/sales', 'TrendCharts', 2, 2, 1, 0),
+(3, '客户分析', 'customerAnalysis', '/statistics/customer', 'statistics/customer', 'PieChart', 2, 1, 1, 0),
+(3, '销售分析', 'salesAnalysis', '/statistics/sales', 'statistics/sales', 'TrendCharts', 2, 2, 1, 0),
 
 -- 按钮权限
 (4, '新增用户', 'user:add', NULL, NULL, NULL, 3, 1, 1, 0),

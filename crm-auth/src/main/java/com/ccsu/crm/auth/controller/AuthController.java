@@ -3,9 +3,12 @@ package com.ccsu.crm.auth.controller;
 import com.ccsu.crm.auth.dto.LoginRequest;
 import com.ccsu.crm.auth.dto.LoginResponse;
 import com.ccsu.crm.auth.dto.RegisterRequest;
+import com.ccsu.crm.auth.mapper.SysMenuMapper;
 import com.ccsu.crm.auth.service.AuthService;
 import com.ccsu.crm.auth.util.CookieUtil;
 import com.ccsu.crm.auth.util.JwtUtil;
+import com.ccsu.crm.auth.util.MenuTreeUtil;
+import com.ccsu.crm.auth.vo.MenuVO;
 import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,6 +19,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
 
 /**
  * @author hellowolrd  2026/06/10 10:30
@@ -30,6 +35,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtUtil jwtUtil;
+    private final SysMenuMapper sysMenuMapper;
 
     @Operation(summary = "用户登录")
     @PostMapping("/login")
@@ -117,5 +123,13 @@ public class AuthController {
             user.setPassword(null);
         }
         return Result.success(user);
+    }
+
+    @Operation(summary = "获取当前用户菜单")
+    @GetMapping("/menus")
+    public Result<List<MenuVO>> getUserMenus(@RequestHeader("X-User-Id") Long userId) {
+        var menus = sysMenuMapper.selectMenusByUserId(userId);
+        List<MenuVO> tree = MenuTreeUtil.buildMenuTree(menus);
+        return Result.success(tree);
     }
 }

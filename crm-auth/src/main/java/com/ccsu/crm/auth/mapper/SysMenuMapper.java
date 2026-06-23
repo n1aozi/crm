@@ -27,4 +27,18 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
             "INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id " +
             "WHERE ur.user_id = #{userId} AND m.menu_type = #{menuType} AND m.status = 1 AND m.deleted = 0")
     List<String> selectPermissionCodesByUserId(@Param("userId") Long userId, @Param("menuType") int menuType);
+
+    /**
+     * 根据用户ID查询菜单列表（目录和菜单，排除按钮权限）
+     *
+     * @param userId 用户ID
+     * @return 菜单列表
+     */
+    @Select("SELECT m.* FROM sys_menu m " +
+            "INNER JOIN sys_role_menu rm ON m.id = rm.menu_id " +
+            "INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id " +
+            "WHERE ur.user_id = #{userId} AND m.menu_type IN (1, 2) " +
+            "AND m.status = 1 AND m.deleted = 0 " +
+            "ORDER BY m.sort_order")
+    List<SysMenu> selectMenusByUserId(@Param("userId") Long userId);
 }

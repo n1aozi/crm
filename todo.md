@@ -1,103 +1,22 @@
-# CRM系统开发任务清单
+# 待办事项
 
-## 实施计划（按优先级排序）
+## 高优先级
 
-### 第一阶段：JWT和拦截器（权限的"地基"）🔴 高优先级
-**目标：** 建立可工作的认证授权框架
+- [x] **权限验证打通** - PermissionAspect 移至 crm-common，支持从 Gateway 传递的 X-User-Permissions header 读取权限
+- [x] **动态菜单实现** - 后端提供 `/auth/menus` 接口，前端顶部导航栏根据用户角色动态渲染菜单
+- [ ] **登录页优化** - 添加验证码功能，防止暴力破解
 
-- [x] 添加JWT依赖（jjwt库）
-- [x] 创建JWT工具类（JwtUtils）
-  - 生成token
-  - 解析token
-  - 验证token有效性
-  - 获取用户信息
-- [x] 创建用户认证接口（/api/auth/login）
-  - 接收用户名/密码
-  - 验证用户凭证
-  - 返回JWT token
-- [x] 创建认证拦截器（AuthInterceptor）
-  - 验证token有效性
-  - 解析用户信息
-  - 设置请求属性
-- [x] 配置拦截器（WebMvcConfig）
-  - 白名单路径配置
-  - 拦截路径配置
-- [x] 创建权限注解（@RequiresPermission）
-  - 定义权限码
-  - 支持方法级别权限控制
-- [x] 创建权限切面（PermissionAspect）
-  - 拦截带注解的方法
-  - 验证用户权限
-- [x] 异常处理
-  - 认证失败异常（401）
-  - 权限不足异常（403）
+## 中优先级
 
-**产出：** 可工作的认证授权框架，支持用户登录和权限验证
+- [ ] **Token管理完善** - Redis存token、Filter过滤token、未登录/过期跳转登录页（部分已实现，需统一各服务）
+- [ ] **API测试文档** - 补充Apifox接口文档：调用登录接口从响应体获取accessToken，后续请求携带Cookie即可
 
-### 第二阶段：动态菜单和权限表设计（权限的"地图"）🟡 中优先级
-**目标：** 建立完整的权限数据模型
+## 已完成
 
-- [ ] 数据库表设计
-  - 菜单表（menu）：id, name, path, icon, parent_id, sort_order, permission_code
-  - 角色表（role）：id, name, description
-  - 角色菜单关联表（role_menu）：role_id, menu_id
-  - 用户角色关联表（user_role）：user_id, role_id
-- [ ] 实现菜单CRUD接口
-  - 获取菜单树
-  - 新增/修改/删除菜单
-- [ ] 实现角色CRUD接口
-  - 获取角色列表
-  - 新增/修改/删除角色
-- [ ] 实现权限分配接口
-  - 为角色分配菜单权限
-  - 为用户分配角色
-- [ ] 修改JWT工具类
-  - token中包含用户角色和权限信息
-- [ ] 修改拦截器
-  - 根据权限码验证请求
-
-**产出：** 完整的权限数据模型和API
-
-### 第三阶段：前端页面和动态渲染（权限的"展示"）🟢 低优先级
-**目标：** 实现前端权限控制界面
-
-- [ ] 开发顾客前端页面基础框架
-- [ ] 实现动态菜单渲染
-  - 根据用户角色获取菜单
-  - 动态生成导航菜单
-- [ ] 实现路由守卫
-  - 根据权限控制页面访问
-  - 未授权页面重定向
-- [ ] 实现按钮级别权限控制
-  - 根据权限码显示/隐藏按钮
-  - 权限指令封装
-- [ ] 用户管理界面
-  - 用户列表
-  - 角色分配
-  - 权限查看
-
-**产出：** 完整的前端权限控制界面
-
-## 技术要点
-
-### JWT Token设计
-- **当前方案：** 单token，24h过期
-- **后期扩展：** 双token（Access Token 2h + Refresh Token 7d）
-- **扩展成本：** 重构成本不高，设计时预留扩展点
-
-### 权限模型
-- **RBAC：** 基于角色的访问控制
-- **权限码格式：** `module:action`（如`customer:view`, `customer:edit`）
-- **支持级别：** 菜单权限 + 按钮权限
-
-### 安全性
-- HTTPS强制使用
-- 密码加密存储（BCrypt）
-- 请求频率限制
-- 日志记录关键操作
-
-## 文档参考
-- JWT认证授权系统设计文档：`docs/superpowers/specs/2026-06-16-jwt-auth-design.md`
-
-## 更新记录
-- 2026-06-16：确定实施计划，优先实现JWT和拦截器
+- [x] 可视化报表后端实现
+- [x] JWT认证体系（crm-auth + gateway JwtAuthenticationFilter）
+- [x] 用户角色权限数据库表结构（sys_menu, sys_role, sys_role_menu, sys_user_role）
+- [x] 跨服务权限校验修复（PermissionAspect 支持 Gateway Header）
+- [x] 动态菜单接口（`GET /auth/menus` 返回树形菜单）
+- [x] 前端动态菜单渲染（顶部导航栏根据权限动态显示）
+- [x] 按钮级权限控制（`v-permission` 指令）
