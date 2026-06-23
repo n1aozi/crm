@@ -13,7 +13,7 @@
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon active-icon">
-            <TrendingUp />
+            <TrendCharts />
           </div>
           <div class="stat-info">
             <div class="stat-value">892</div>
@@ -31,7 +31,7 @@
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon conversion-icon">
-            <Target />
+            <Aim />
           </div>
           <div class="stat-info">
             <div class="stat-value">23.5%</div>
@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { User, TrendingUp, Plus, Target } from '@element-plus/icons-vue'
+import { User, TrendCharts, Plus, Aim } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 
 const industryChartRef = ref<HTMLElement>()
