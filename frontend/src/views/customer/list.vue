@@ -249,7 +249,7 @@ const handleView = (row: Customer) => {
 }
 
 const handleFollow = (row: Customer) => {
-  router.push(`/follows?customerId=${row.id}`)
+  router.push(`/customers/detail/${row.id}`)
 }
 
 const handleAssign = (row: Customer) => {

@@ -11,10 +11,23 @@
       <div class="search-form">
         <el-form :model="searchForm" inline>
           <el-form-item label="客户名称">
-            <el-input v-model="searchForm.customerName" placeholder="请输入客户名称" style="width: 180px" />
+            <el-select
+              v-model="searchForm.customerId"
+              placeholder="请选择客户"
+              filterable
+              clearable
+              style="width: 200px"
+            >
+              <el-option
+                v-for="customer in customerList"
+                :key="customer.id"
+                :label="customer.customerName"
+                :value="customer.id"
+              />
+            </el-select>
           </el-form-item>
           <el-form-item label="联系人姓名">
-            <el-input v-model="searchForm.contactName" placeholder="请输入联系人姓名" style="width: 150px" />
+            <el-input v-model="searchForm.contactName" placeholder="请输入联系人姓名" style="width: 150px" clearable />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">搜索</el-button>
@@ -23,7 +36,7 @@
         </el-form>
       </div>
 
-      <el-table :data="tableData" border style="width: 100%" :loading="loading">
+      <el-table :data="filteredTableData" border style="width: 100%" :loading="loading">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="customerName" label="所属客户" />
         <el-table-column prop="contactName" label="联系人姓名" />
@@ -61,8 +74,20 @@
 
     <el-dialog :title="contactDialogTitle" v-model="contactVisible" width="450px">
       <el-form :model="contactForm" label-width="100px">
-        <el-form-item label="客户ID" prop="customerId">
-          <el-input v-model.number="contactForm.customerId" placeholder="请输入客户ID" />
+        <el-form-item label="客户名称" prop="customerId">
+          <el-select
+            v-model="contactForm.customerId"
+            placeholder="请选择客户"
+            filterable
+            style="width: 100%"
+          >
+            <el-option
+              v-for="customer in customerList"
+              :key="customer.id"
+              :label="customer.customerName"
+              :value="customer.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="联系人姓名" prop="contactName">
           <el-input v-model="contactForm.contactName" placeholder="请输入姓名" />
@@ -92,19 +117,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { Contact } from '@/api/customer'
+import type { Contact, Customer } from '@/api/customer'
 import { getContactsByCustomerId, createContact, updateContact, deleteContact, setPrimaryContact } from '@/api/contact'
+import { getAllCustomers } from '@/api/customer'
 
 const loading = ref(false)
 const contactVisible = ref(false)
 const editingId = ref<number | null>(null)
 
 const tableData = ref<Contact[]>([])
+const customerList = ref<Customer[]>([])
 
 const searchForm = reactive({
-  customerName: '',
+  customerId: null as number | null,
   contactName: ''
 })
 
@@ -115,7 +142,7 @@ const pagination = reactive({
 })
 
 const contactForm = reactive<Contact>({
-  customerId: 0,
+  customerId: null as number | null,
   contactName: '',
   phone: '',
   email: '',
@@ -125,15 +152,36 @@ const contactForm = reactive<Contact>({
 
 const contactDialogTitle = computed(() => editingId.value ? '编辑联系人' : '新增联系人')
 
+// 根据联系人姓名过滤数据
+const filteredTableData = computed(() => {
+  if (!searchForm.contactName) {
+    return tableData.value
+  }
+  return tableData.value.filter(item => 
+    item.contactName?.includes(searchForm.contactName)
+  )
+})
+
+// 加载客户列表
+const loadCustomerList = async () => {
+  try {
+    const res = await getAllCustomers()
+    if (res.code === 200) {
+      customerList.value = res.data || []
+    }
+  } catch (error) {
+    console.error('加载客户列表失败', error)
+  }
+}
+
 const loadData = async () => {
   loading.value = true
   try {
-    const customerId = searchForm.customerName ? parseInt(searchForm.customerName) : null
-    if (customerId) {
-      const res = await getContactsByCustomerId(customerId)
+    if (searchForm.customerId) {
+      const res = await getContactsByCustomerId(searchForm.customerId)
       if (res.code === 200) {
         tableData.value = res.data || []
-        pagination.total = tableData.value.length
+        pagination.total = filteredTableData.value.length
       }
     } else {
       tableData.value = []
@@ -152,7 +200,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  searchForm.customerName = ''
+  searchForm.customerId = null
   searchForm.contactName = ''
   pagination.current = 1
   loadData()
@@ -160,16 +208,14 @@ const handleReset = () => {
 
 const handleSizeChange = () => {
   pagination.current = 1
-  loadData()
 }
 
 const handleCurrentChange = () => {
-  loadData()
 }
 
 const handleAdd = () => {
   editingId.value = null
-  contactForm.customerId = 0
+  contactForm.customerId = searchForm.customerId || null
   contactForm.contactName = ''
   contactForm.phone = ''
   contactForm.email = ''
@@ -180,7 +226,7 @@ const handleAdd = () => {
 
 const handleEdit = (row: Contact) => {
   editingId.value = row.id || null
-  contactForm.customerId = row.customerId || 0
+  contactForm.customerId = row.customerId || null
   contactForm.contactName = row.contactName
   contactForm.phone = row.phone || ''
   contactForm.email = row.email || ''
@@ -233,7 +279,10 @@ const handleContactSubmit = async () => {
   }
 }
 
-loadData()
+onMounted(async () => {
+  await loadCustomerList()
+  loadData()
+})
 </script>
 
 <style scoped>

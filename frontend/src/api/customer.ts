@@ -27,6 +27,7 @@ export interface CustomerDetailVO extends Customer {
 export interface Contact {
   id?: number
   customerId?: number
+  customerName?: string
   contactName: string
   phone?: string
   email?: string
@@ -38,6 +39,8 @@ export interface Contact {
 export interface FollowRecord {
   id?: number
   customerId?: number
+  customerName?: string
+  contactName?: string
   followWay?: string
   content?: string
   nextPlan?: string
@@ -102,4 +105,9 @@ export const claimCustomer = (customerId: number, ownerId: number): Promise<ApiR
 
 export const getPoolCustomers = (params: { current: number; size: number } & CustomerQuery): Promise<ApiResponse<{ records: Customer[]; total: number }>> => {
   return request.get('/customers/pool/page', { params })
+}
+
+// 获取所有客户列表（用于下拉选择）
+export const getAllCustomers = (): Promise<ApiResponse<Customer[]>> => {
+  return request.get('/customers/list')
 }

@@ -37,8 +37,18 @@ export const useUserStore = defineStore('user', {
     },
 
     setMenus(menus: MenuItem[]) {
-      this.menus = menus
-      localStorage.setItem('user_menus', JSON.stringify(menus))
+      // 过滤掉"菜单管理"菜单项（menuCode='menu'）
+      const filteredMenus = menus.map(menu => {
+        if (menu.children && menu.children.length > 0) {
+          menu.children = menu.children.filter(child => child.menuCode !== 'menu')
+        }
+        return menu
+      }).filter(menu => {
+        // 如果是"菜单管理"本身，也过滤掉
+        return menu.menuCode !== 'menu'
+      })
+      this.menus = filteredMenus
+      localStorage.setItem('user_menus', JSON.stringify(filteredMenus))
     },
 
     /** 仅从localStorage恢复缓存数据（不标记为已验证），用于刷新时先恢复UI再异步验证 */
@@ -54,7 +64,15 @@ export const useUserStore = defineStore('user', {
       const menusStr = localStorage.getItem('user_menus')
       if (menusStr) {
         try {
-          this.menus = JSON.parse(menusStr)
+          let menus: MenuItem[] = JSON.parse(menusStr)
+          // 过滤掉"菜单管理"菜单项（menuCode='menu'）
+          menus = menus.map(menu => {
+            if (menu.children && menu.children.length > 0) {
+              menu.children = menu.children.filter(child => child.menuCode !== 'menu')
+            }
+            return menu
+          }).filter(menu => menu.menuCode !== 'menu')
+          this.menus = menus
         } catch (e) {
           console.error('解析菜单信息失败', e)
         }

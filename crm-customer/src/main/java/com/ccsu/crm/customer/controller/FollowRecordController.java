@@ -7,6 +7,7 @@ package com.ccsu.crm.customer.controller;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.FollowRecord;
 import com.ccsu.crm.customer.service.FollowRecordService;
+import com.ccsu.crm.customer.vo.FollowRecordVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,17 +25,24 @@ public class FollowRecordController {
     private final FollowRecordService followRecordService;
 
     @GetMapping("/customer/{customerId}")
-    @Operation(summary = "查询客户跟进记录", description = "获取某客户的所有跟进记录（按时间倒序）")
-    public Result<List<FollowRecord>> listByCustomerId(
+    @Operation(summary = "查询客户跟进记录", description = "获取某客户的所有跟进记录（按时间倒序，包含客户名称、联系人、跟进人信息）")
+    public Result<List<FollowRecordVO>> listByCustomerId(
             @Parameter(description = "客户ID") @PathVariable Long customerId) {
-        return Result.success(followRecordService.listByCustomerId(customerId));
+        return Result.success(followRecordService.listByCustomerIdWithDetails(customerId));
+    }
+
+    @GetMapping("/byCustomerName")
+    @Operation(summary = "根据客户名称查询跟进记录", description = "根据客户名称模糊查询跟进记录（包含客户名称、联系人、跟进人信息）")
+    public Result<List<FollowRecordVO>> listByCustomerName(
+            @Parameter(description = "客户名称") @RequestParam String customerName) {
+        return Result.success(followRecordService.listByCustomerNameWithDetails(customerName));
     }
 
     @GetMapping("/pending")
-    @Operation(summary = "查询待跟进记录", description = "查询当前登录用户的待跟进记录")
-    public Result<List<FollowRecord>> listPending(
+    @Operation(summary = "查询待跟进记录", description = "查询当前登录用户的待跟进记录（包含客户名称、联系人、跟进人信息）")
+    public Result<List<FollowRecordVO>> listPending(
             @Parameter(description = "跟进人ID") @RequestParam Long followerId) {
-        return Result.success(followRecordService.listPending(followerId));
+        return Result.success(followRecordService.listPendingWithDetails(followerId));
     }
 
     @PostMapping

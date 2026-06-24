@@ -138,42 +138,42 @@ const registerRules: FormRules = {
 
 const handleLogin = async () => {
   if (!loginFormRef.value) return
-  await loginFormRef.value.validate(async (valid) => {
-    if (!valid) return
-    loading.value = true
-    try {
-      console.log('登录信息:', loginForm)
-      const res = await login(loginForm)
-      if (res.code === 200) {
-        const { userId, username, realName, roles, permissions } = res.data
-        userStore.setUserInfo({
-          id: userId,
-          username,
-          realName,
-          avatar: '',
-          roles,
-          permissions
-        })
-        // 获取用户菜单
-        try {
-          const menuRes = await getUserMenus()
-          if (menuRes.code === 200) {
-            userStore.setMenus(menuRes.data)
-          }
-        } catch (e) {
-          console.error('获取菜单失败', e)
+  const valid = await loginFormRef.value.validate()
+  if (!valid) return
+  
+  loading.value = true
+  try {
+    console.log('登录信息:', loginForm)
+    const res = await login(loginForm)
+    if (res.code === 200) {
+      const { userId, username, realName, roles, permissions } = res.data
+      userStore.setUserInfo({
+        id: userId,
+        username,
+        realName,
+        avatar: '',
+        roles,
+        permissions
+      })
+      // 获取用户菜单
+      try {
+        const menuRes = await getUserMenus()
+        if (menuRes.code === 200) {
+          userStore.setMenus(menuRes.data)
         }
-        ElMessage.success('登录成功')
-        router.push('/home')
-      } else {
-        ElMessage.error(res.message || '登录失败')
+      } catch (e) {
+        console.error('获取菜单失败', e)
       }
-    } catch (error: any) {
-      ElMessage.error(error.response?.data?.message || '登录失败')
-    } finally {
-      loading.value = false
+      ElMessage.success('登录成功')
+      router.push('/home')
+    } else {
+      ElMessage.error(res.message || '登录失败')
     }
-  })
+  } catch (error: any) {
+    ElMessage.error(error.response?.data?.message || '登录失败')
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleRegister = async () => {

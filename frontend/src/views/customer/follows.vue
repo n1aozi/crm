@@ -10,11 +10,24 @@
 
       <div class="search-form">
         <el-form :model="searchForm" inline>
-          <el-form-item label="客户ID">
-            <el-input v-model.number="searchForm.customerId" placeholder="请输入客户ID" style="width: 150px" />
+          <el-form-item label="客户名称">
+            <el-select
+              v-model="searchForm.customerId"
+              placeholder="请选择客户"
+              filterable
+              clearable
+              style="width: 200px"
+            >
+              <el-option
+                v-for="customer in customerList"
+                :key="customer.id"
+                :label="customer.customerName"
+                :value="customer.id"
+              />
+            </el-select>
           </el-form-item>
           <el-form-item label="跟进方式">
-            <el-select v-model="searchForm.followWay" placeholder="请选择跟进方式" style="width: 120px">
+            <el-select v-model="searchForm.followWay" placeholder="请选择跟进方式" style="width: 120px" clearable>
               <el-option label="全部" value="" />
               <el-option label="电话" value="电话" />
               <el-option label="微信" value="微信" />
@@ -29,7 +42,7 @@
         </el-form>
       </div>
 
-      <el-table :data="tableData" border style="width: 100%" :loading="loading">
+      <el-table :data="filteredTableData" border style="width: 100%" :loading="loading">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="customerName" label="客户名称" />
         <el-table-column prop="contactName" label="联系人" />
@@ -66,11 +79,23 @@
 
     <el-dialog :title="followDialogTitle" v-model="followVisible" width="500px">
       <el-form :model="followForm" label-width="100px">
-        <el-form-item label="客户ID" prop="customerId">
-          <el-input v-model.number="followForm.customerId" placeholder="请输入客户ID" />
+        <el-form-item label="客户名称" prop="customerId">
+          <el-select
+            v-model="followForm.customerId"
+            placeholder="请选择客户"
+            filterable
+            style="width: 100%"
+          >
+            <el-option
+              v-for="customer in customerList"
+              :key="customer.id"
+              :label="customer.customerName"
+              :value="customer.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="跟进方式">
-          <el-select v-model="followForm.followWay" placeholder="请选择跟进方式">
+          <el-select v-model="followForm.followWay" placeholder="请选择跟进方式" style="width: 100%">
             <el-option label="电话" value="电话" />
             <el-option label="微信" value="微信" />
             <el-option label="拜访" value="拜访" />
@@ -84,10 +109,22 @@
           <el-input v-model="followForm.nextPlan" type="textarea" :rows="2" placeholder="请输入下次跟进计划" />
         </el-form-item>
         <el-form-item label="下次跟进时间">
-          <el-date-picker v-model="followForm.nextFollowTime" type="datetime" placeholder="选择时间" />
+          <el-date-picker v-model="followForm.nextFollowTime" type="datetime" placeholder="选择时间" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="跟进人ID">
-          <el-input v-model.number="followForm.followerId" placeholder="请输入跟进人ID" />
+        <el-form-item label="跟进人">
+          <el-select
+            v-model="followForm.followerId"
+            placeholder="请选择跟进人"
+            filterable
+            style="width: 100%"
+          >
+            <el-option
+              v-for="user in userList"
+              :key="user.id"
+              :label="user.realName"
+              :value="user.id"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -102,8 +139,11 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FollowRecord } from '@/api/customer'
+import type { FollowRecord, Customer } from '@/api/customer'
 import { getFollowRecordsByCustomerId, createFollowRecord, updateFollowRecord, deleteFollowRecord } from '@/api/followRecord'
+import { getAllCustomers } from '@/api/customer'
+import type { SysUser } from '@/types/user'
+import { getAllUsers } from '@/api/user'
 
 const route = useRoute()
 
@@ -112,9 +152,11 @@ const followVisible = ref(false)
 const editingId = ref<number | null>(null)
 
 const tableData = ref<FollowRecord[]>([])
+const customerList = ref<Customer[]>([])
+const userList = ref<SysUser[]>([])
 
 const searchForm = reactive({
-  customerId: 0,
+  customerId: null as number | null,
   followWay: ''
 })
 
@@ -125,15 +167,23 @@ const pagination = reactive({
 })
 
 const followForm = reactive<FollowRecord>({
-  customerId: 0,
+  customerId: null as number | null,
   followWay: '',
   content: '',
   nextPlan: '',
   nextFollowTime: '',
-  followerId: 0
+  followerId: null as number | null
 })
 
 const followDialogTitle = computed(() => editingId.value ? '编辑跟进记录' : '新增跟进记录')
+
+// 根据跟进方式过滤数据
+const filteredTableData = computed(() => {
+  if (!searchForm.followWay) {
+    return tableData.value
+  }
+  return tableData.value.filter(item => item.followWay === searchForm.followWay)
+})
 
 const followWayTag = (way?: string) => {
   const types: Record<string, string> = { '电话': 'info', '微信': 'success', '拜访': 'warning', '邮件': 'primary' }
@@ -144,6 +194,30 @@ const followWayText = (way?: string) => {
   return way || '其他'
 }
 
+// 加载客户列表
+const loadCustomerList = async () => {
+  try {
+    const res = await getAllCustomers()
+    if (res.code === 200) {
+      customerList.value = res.data || []
+    }
+  } catch (error) {
+    console.error('加载客户列表失败', error)
+  }
+}
+
+// 加载用户列表
+const loadUserList = async () => {
+  try {
+    const res = await getAllUsers()
+    if (res.code === 200) {
+      userList.value = res.data || []
+    }
+  } catch (error) {
+    console.error('加载用户列表失败', error)
+  }
+}
+
 const loadData = async () => {
   loading.value = true
   try {
@@ -151,7 +225,7 @@ const loadData = async () => {
       const res = await getFollowRecordsByCustomerId(searchForm.customerId)
       if (res.code === 200) {
         tableData.value = res.data || []
-        pagination.total = tableData.value.length
+        pagination.total = filteredTableData.value.length
       }
     } else {
       tableData.value = []
@@ -170,7 +244,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  searchForm.customerId = 0
+  searchForm.customerId = null
   searchForm.followWay = ''
   pagination.current = 1
   loadData()
@@ -178,32 +252,30 @@ const handleReset = () => {
 
 const handleSizeChange = () => {
   pagination.current = 1
-  loadData()
 }
 
 const handleCurrentChange = () => {
-  loadData()
 }
 
 const handleAdd = () => {
   editingId.value = null
-  followForm.customerId = searchForm.customerId || 0
+  followForm.customerId = searchForm.customerId || null
   followForm.followWay = ''
   followForm.content = ''
   followForm.nextPlan = ''
   followForm.nextFollowTime = ''
-  followForm.followerId = 0
+  followForm.followerId = null
   followVisible.value = true
 }
 
 const handleEdit = (row: FollowRecord) => {
   editingId.value = row.id || null
-  followForm.customerId = row.customerId || 0
+  followForm.customerId = row.customerId || null
   followForm.followWay = row.followWay || ''
   followForm.content = row.content || ''
   followForm.nextPlan = row.nextPlan || ''
   followForm.nextFollowTime = row.nextFollowTime || ''
-  followForm.followerId = row.followerId || 0
+  followForm.followerId = row.followerId || null
   followVisible.value = true
 }
 
@@ -239,7 +311,12 @@ const handleFollowSubmit = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 加载客户列表和用户列表
+  await loadCustomerList()
+  await loadUserList()
+  
+  // 从路由参数获取客户ID
   const customerId = parseInt(route.query.customerId as string)
   if (customerId) {
     searchForm.customerId = customerId

@@ -37,6 +37,16 @@
         <el-table-column prop="realName" label="真实姓名" width="120" />
         <el-table-column prop="phone" label="手机号" width="120" />
         <el-table-column prop="email" label="邮箱" width="180" />
+        <el-table-column label="角色" width="150">
+          <template #default="scope">
+            <div v-if="scope.row.roles && scope.row.roles.length > 0">
+              <el-tag v-for="role in scope.row.roles" :key="role" size="small" style="margin-right: 4px">
+                {{ role }}
+              </el-tag>
+            </div>
+            <span v-else style="color: #999">未分配</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="status" label="状态" width="100">
           <template #default="scope">
             <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
@@ -45,9 +55,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="250" fixed="right">
           <template #default="scope">
             <el-button size="small" @click="handleEdit(scope.row)">编辑</el-button>
+            <el-button size="small" type="primary" @click="handleAssignRoles(scope.row)">分配角色</el-button>
             <el-button size="small" type="danger" @click="handleDelete(scope.row)">删除</el-button>
           </template>
         </el-table-column>
@@ -127,6 +138,21 @@
         </span>
       </template>
     </el-dialog>
+
+    <!-- 分配角色对话框 -->
+    <el-dialog v-model="roleDialogVisible" title="分配角色" width="500px">
+      <el-checkbox-group v-model="selectedRoleIds">
+        <div v-for="role in allRoles" :key="role.id" style="margin-bottom: 12px">
+          <el-checkbox :value="role.id">
+            {{ role.roleName }}（{{ role.roleCode }}）
+          </el-checkbox>
+        </div>
+      </el-checkbox-group>
+      <template #footer>
+        <el-button @click="roleDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitRoles">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -136,6 +162,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules, UploadFile } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { getUsersByPage, insertUser, updateUser, deleteUser } from '@/api/user'
+import { getAllRoles, getUserRoles, assignRolesToUser, type Role } from '@/api/role'
 
 interface SysUser {
   id?: number
@@ -149,6 +176,7 @@ interface SysUser {
   createTime?: string
   updateTime?: string
   deleted?: number
+  roles?: string[]
 }
 
 // 搜索表单
@@ -184,6 +212,12 @@ const userForm = reactive<SysUser>({
 // 头像相关
 const avatarFile = ref<File | undefined>(undefined)
 const avatarPreview = ref('')
+
+// 角色分配相关
+const roleDialogVisible = ref(false)
+const currentUserId = ref<number>(0)
+const allRoles = ref<Role[]>([])
+const selectedRoleIds = ref<number[]>([])
 
 const handleAvatarChange = (uploadFile: UploadFile) => {
   if (uploadFile.raw) {
@@ -221,7 +255,19 @@ const userRules: FormRules = {
   ]
 }
 
-// 获取用户列表
+// 加载所有角色
+const loadRoles = async () => {
+  try {
+    const res = await getAllRoles()
+    if (res.code === 200) {
+      allRoles.value = res.data
+    }
+  } catch (error) {
+    ElMessage.error('加载角色列表失败')
+  }
+}
+
+// 获取用户列表（包含角色信息）
 const fetchUserList = async () => {
   try {
     const response = await getUsersByPage({
@@ -233,6 +279,23 @@ const fetchUserList = async () => {
     if (response.code === 200) {
       userList.value = response.data.records
       pagination.total = response.data.total
+      
+      // 为每个用户加载角色信息
+      for (const user of userList.value) {
+        try {
+          const roleRes = await getUserRoles(user.id!)
+          if (roleRes.code === 200 && roleRes.data.length > 0) {
+            // 根据角色ID获取角色名称
+            const roleNames = roleRes.data.map(roleId => {
+              const role = allRoles.value.find(r => r.id === roleId)
+              return role ? role.roleName : ''
+            }).filter(name => name)
+            user.roles = roleNames
+          }
+        } catch (e) {
+          // 忽略单个用户角色加载失败
+        }
+      }
     } else {
       ElMessage.error(response.message || '获取用户列表失败')
     }
@@ -268,6 +331,44 @@ const handleEdit = (row: SysUser) => {
   dialogTitle.value = '编辑用户'
   Object.assign(userForm, row)
   dialogVisible.value = true
+}
+
+// 分配角色
+const handleAssignRoles = async (row: SysUser) => {
+  currentUserId.value = row.id!
+  roleDialogVisible.value = true
+
+  // 加载所有角色
+  await loadRoles()
+
+  // 加载当前用户的角色
+  try {
+    const res = await getUserRoles(row.id!)
+    if (res.code === 200) {
+      selectedRoleIds.value = res.data
+    }
+  } catch (error) {
+    ElMessage.error('加载用户角色失败')
+  }
+}
+
+// 提交角色分配
+const submitRoles = async () => {
+  try {
+    const res = await assignRolesToUser({
+      userId: currentUserId.value,
+      roleIds: selectedRoleIds.value
+    })
+    if (res.code === 200) {
+      ElMessage.success('角色分配成功')
+      roleDialogVisible.value = false
+      // 重新加载用户列表以更新角色显示
+      await loadRoles()
+      fetchUserList()
+    }
+  } catch (error) {
+    ElMessage.error('角色分配失败')
+  }
 }
 
 // 删除用户
@@ -360,7 +461,8 @@ const handleCurrentChange = (val: number) => {
 }
 
 // 组件挂载时获取数据
-onMounted(() => {
+onMounted(async () => {
+  await loadRoles()
   fetchUserList()
 })
 </script>

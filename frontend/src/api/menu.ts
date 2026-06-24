@@ -2,6 +2,7 @@ import request from '@/api/request'
 
 export interface MenuItem {
   id: number
+  parentId: number
   menuName: string
   menuCode: string
   path: string

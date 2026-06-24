@@ -6,18 +6,24 @@ package com.ccsu.crm.customer.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ccsu.crm.customer.entity.FollowRecord;
+import com.ccsu.crm.customer.vo.FollowRecordVO;
 
 import java.util.List;
 
 public interface FollowRecordService extends IService<FollowRecord> {
 
     /**
-     * 查询客户的跟进记录（按时间倒序）
+     * 查询客户的跟进记录（按时间倒序，包含关联信息）
      */
-    List<FollowRecord> listByCustomerId(Long customerId);
+    List<FollowRecordVO> listByCustomerIdWithDetails(Long customerId);
 
     /**
-     * 查询待跟进记录
+     * 根据客户名称查询跟进记录（按时间倒序，包含关联信息）
      */
-    List<FollowRecord> listPending(Long followerId);
+    List<FollowRecordVO> listByCustomerNameWithDetails(String customerName);
+
+    /**
+     * 查询待跟进记录（包含关联信息）
+     */
+    List<FollowRecordVO> listPendingWithDetails(Long followerId);
 }

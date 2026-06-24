@@ -7,6 +7,7 @@ package com.ccsu.crm.customer.controller;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.CustomerContact;
 import com.ccsu.crm.customer.service.CustomerContactService;
+import com.ccsu.crm.customer.vo.CustomerContactVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,10 +25,10 @@ public class CustomerContactController {
     private final CustomerContactService customerContactService;
 
     @GetMapping("/customer/{customerId}")
-    @Operation(summary = "查询客户联系人", description = "获取某客户的所有联系人列表")
-    public Result<List<CustomerContact>> listByCustomerId(
+    @Operation(summary = "查询客户联系人", description = "获取某客户的所有联系人列表（包含客户名称）")
+    public Result<List<CustomerContactVO>> listByCustomerId(
             @Parameter(description = "客户ID") @PathVariable Long customerId) {
-        return Result.success(customerContactService.listByCustomerId(customerId));
+        return Result.success(customerContactService.listByCustomerIdWithDetails(customerId));
     }
 
     @PostMapping

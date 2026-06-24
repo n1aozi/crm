@@ -17,6 +17,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/customers")
 @Tag(name = "客户管理", description = "客户的增删改查及业务操作接口")
@@ -32,6 +34,12 @@ public class CustomerController {
             @Parameter(description = "每页大小") @RequestParam(defaultValue = "10") long size,
             @Parameter(description = "查询条件") Customer customer) {
         return Result.success(customerService.selectCustomerByPage(current, size, customer));
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "获取所有客户列表", description = "用于下拉选择等场景")
+    public Result<List<Customer>> listAllCustomers() {
+        return Result.success(customerService.list());
     }
 
     @GetMapping("/pool/page")
