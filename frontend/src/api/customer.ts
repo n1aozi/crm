@@ -58,42 +58,48 @@ export interface CustomerQuery {
   ownerId?: number
 }
 
-export const getCustomerPage = (params: { current: number; size: number } & CustomerQuery) => {
+interface ApiResponse<T = any> {
+  code: number
+  message: string
+  data: T
+}
+
+export const getCustomerPage = (params: { current: number; size: number } & CustomerQuery): Promise<ApiResponse<{ records: Customer[]; total: number }>> => {
   return request.get('/customers/page', { params })
 }
 
-export const getCustomerDetail = (id: number) => {
+export const getCustomerDetail = (id: number): Promise<ApiResponse<CustomerDetailVO>> => {
   return request.get(`/customers/${id}`)
 }
 
-export const createCustomer = (data: Customer) => {
+export const createCustomer = (data: Customer): Promise<ApiResponse<boolean>> => {
   return request.post('/customers', data)
 }
 
-export const updateCustomer = (id: number, data: Customer) => {
+export const updateCustomer = (id: number, data: Customer): Promise<ApiResponse<boolean>> => {
   return request.put(`/customers/${id}`, data)
 }
 
-export const deleteCustomer = (id: number) => {
+export const deleteCustomer = (id: number): Promise<ApiResponse<boolean>> => {
   return request.delete(`/customers/${id}`)
 }
 
-export const assignOwner = (id: number, ownerId: number) => {
+export const assignOwner = (id: number, ownerId: number): Promise<ApiResponse<boolean>> => {
   return request.post(`/customers/${id}/assign`, {}, { params: { ownerId } })
 }
 
-export const transferCustomer = (id: number, newOwnerId: number) => {
+export const transferCustomer = (id: number, newOwnerId: number): Promise<ApiResponse<boolean>> => {
   return request.post(`/customers/${id}/transfer`, {}, { params: { newOwnerId } })
 }
 
-export const toPool = (id: number) => {
+export const toPool = (id: number): Promise<ApiResponse<boolean>> => {
   return request.post(`/customers/${id}/to-pool`)
 }
 
-export const claimCustomer = (customerId: number, ownerId: number) => {
+export const claimCustomer = (customerId: number, ownerId: number): Promise<ApiResponse<boolean>> => {
   return request.post('/customers/claim', {}, { params: { customerId, ownerId } })
 }
 
-export const getPoolCustomers = (params: { current: number; size: number } & CustomerQuery) => {
+export const getPoolCustomers = (params: { current: number; size: number } & CustomerQuery): Promise<ApiResponse<{ records: Customer[]; total: number }>> => {
   return request.get('/customers/pool/page', { params })
 }

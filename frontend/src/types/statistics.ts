@@ -35,3 +35,39 @@ export interface SalesSummary {
   // 最低月
   minMonth: string
 }
+
+// 分布统计项（行业分布、等级分布通用）
+export interface DistributionItem {
+  // 名称（行业名或等级名）
+  name: string
+  // 数量
+  value: number
+}
+
+// 客户增长趋势
+export interface CustomerTrend {
+  // 月份列表，格式 YYYY-MM
+  months: string[]
+  // 每月新增客户数
+  newCustomers: number[]
+  // 每月活跃客户数（当月有跟进记录的去重客户数）
+  activeCustomers: number[]
+}
+
+// 客户分析概览（聚合数据）
+export interface CustomerOverview {
+  // 总客户数
+  totalCustomers: number
+  // 活跃客户数（近30天有跟进记录）
+  activeCustomers: number
+  // 本月新增客户数
+  newThisMonth: number
+  // 转化率（%），有效客户数 / 总客户数 × 100
+  conversionRate: number
+  // 客户行业分布
+  industryDistribution: DistributionItem[]
+  // 客户等级分布
+  levelDistribution: DistributionItem[]
+  // 近12个月增长趋势
+  trend: CustomerTrend
+}

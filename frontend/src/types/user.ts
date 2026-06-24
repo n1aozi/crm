@@ -1,5 +1,5 @@
 export interface SysUser {
-  id: number
+  id?: number
   username: string
   realName: string
   phone: string

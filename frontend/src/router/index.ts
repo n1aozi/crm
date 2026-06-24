@@ -96,7 +96,7 @@ router.beforeEach(async (to, _from, next) => {
         if (res.code === 200 && res.data) {
           // token有效，标记为已验证
           userStore.setUserInfo({
-            id: res.data.id,
+            id: res.data.id as number,
             username: res.data.username,
             realName: res.data.realName,
             avatar: res.data.avatar,

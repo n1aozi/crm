@@ -1,13 +1,13 @@
 <template>
   <div class="page-container">
-    <el-card title="客户分析" class="page-card">
+    <el-card title="客户分析" class="page-card" v-loading="loading">
       <div class="stats-grid">
         <el-card class="stat-card">
           <div class="stat-icon customer-icon">
             <User />
           </div>
           <div class="stat-info">
-            <div class="stat-value">1,234</div>
+            <div class="stat-value">{{ formatNumber(overview.totalCustomers) }}</div>
             <div class="stat-label">总客户数</div>
           </div>
         </el-card>
@@ -16,7 +16,7 @@
             <TrendCharts />
           </div>
           <div class="stat-info">
-            <div class="stat-value">892</div>
+            <div class="stat-value">{{ formatNumber(overview.activeCustomers) }}</div>
             <div class="stat-label">活跃客户</div>
           </div>
         </el-card>
@@ -25,7 +25,7 @@
             <Plus />
           </div>
           <div class="stat-info">
-            <div class="stat-value">156</div>
+            <div class="stat-value">{{ formatNumber(overview.newThisMonth) }}</div>
             <div class="stat-label">本月新增</div>
           </div>
         </el-card>
@@ -34,7 +34,7 @@
             <Aim />
           </div>
           <div class="stat-info">
-            <div class="stat-value">23.5%</div>
+            <div class="stat-value">{{ overview.conversionRate.toFixed(2) }}%</div>
             <div class="stat-label">转化率</div>
           </div>
         </el-card>
@@ -61,9 +61,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { User, TrendCharts, Plus, Aim } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import { getCustomerOverview } from '@/api/statistics'
+import type { CustomerOverview } from '@/types/statistics'
 
 const industryChartRef = ref<HTMLElement>()
 const levelChartRef = ref<HTMLElement>()
@@ -73,72 +76,102 @@ let industryChart: echarts.ECharts | null = null
 let levelChart: echarts.ECharts | null = null
 let trendChart: echarts.ECharts | null = null
 
-const initCharts = () => {
-  if (industryChartRef.value) {
-    industryChart = echarts.init(industryChartRef.value)
-    industryChart.setOption({
-      tooltip: { trigger: 'item' },
-      legend: { orient: 'vertical', left: 'left' },
-      series: [{
-        name: '行业分布',
-        type: 'pie',
-        radius: '50%',
-        data: [
-          { value: 335, name: '互联网' },
-          { value: 278, name: '金融' },
-          { value: 251, name: '制造业' },
-          { value: 145, name: '零售' },
-          { value: 225, name: '其他' }
-        ],
-        emphasis: {
-          itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' }
-        }
-      }]
-    })
-  }
+const loading = ref(false)
 
-  if (levelChartRef.value) {
-    levelChart = echarts.init(levelChartRef.value)
-    levelChart.setOption({
-      tooltip: { trigger: 'item' },
-      legend: { orient: 'vertical', left: 'left' },
-      series: [{
-        name: '客户等级',
-        type: 'pie',
-        radius: ['40%', '70%'],
-        avoidLabelOverlap: false,
-        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-        label: { show: false, position: 'center' },
-        emphasis: {
-          label: { show: true, fontSize: 18, fontWeight: 'bold' }
-        },
-        labelLine: { show: false },
-        data: [
-          { value: 234, name: 'A类客户', itemStyle: { color: '#ef4444' } },
-          { value: 567, name: 'B类客户', itemStyle: { color: '#f59e0b' } },
-          { value: 433, name: 'C类客户', itemStyle: { color: '#3b82f6' } }
-        ]
-      }]
-    })
+const overview = reactive<CustomerOverview>({
+  totalCustomers: 0,
+  activeCustomers: 0,
+  newThisMonth: 0,
+  conversionRate: 0,
+  industryDistribution: [],
+  levelDistribution: [],
+  trend: {
+    months: [],
+    newCustomers: [],
+    activeCustomers: []
   }
+})
 
-  if (trendChartRef.value) {
-    trendChart = echarts.init(trendChartRef.value)
-    trendChart.setOption({
-      tooltip: { trigger: 'axis' },
-      legend: { data: ['新增客户', '活跃客户'] },
-      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+const formatNumber = (value: number) => {
+  return value.toLocaleString()
+}
+
+const initIndustryChart = () => {
+  if (!industryChartRef.value) return
+  industryChart = echarts.init(industryChartRef.value)
+  industryChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { orient: 'vertical', left: 'left' },
+    series: [{
+      name: '行业分布',
+      type: 'pie',
+      radius: '50%',
+      data: overview.industryDistribution.map(item => ({ value: item.value, name: item.name })),
+      emphasis: {
+        itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' }
+      }
+    }]
+  })
+}
+
+const initLevelChart = () => {
+  if (!levelChartRef.value) return
+  levelChart = echarts.init(levelChartRef.value)
+  levelChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { orient: 'vertical', left: 'left' },
+    series: [{
+      name: '客户等级',
+      type: 'pie',
+      radius: ['40%', '70%'],
+      avoidLabelOverlap: false,
+      itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+      label: { show: false, position: 'center' },
+      emphasis: {
+        label: { show: true, fontSize: 18, fontWeight: 'bold' }
       },
-      yAxis: { type: 'value' },
-      series: [
-        { name: '新增客户', type: 'line', data: [80, 92, 78, 110, 135, 156, 142, 168, 189, 175, 198, 156], smooth: true },
-        { name: '活跃客户', type: 'line', data: [450, 480, 520, 560, 620, 680, 720, 760, 800, 830, 870, 892], smooth: true }
-      ]
-    })
+      labelLine: { show: false },
+      data: overview.levelDistribution.map(item => ({ value: item.value, name: item.name }))
+    }]
+  })
+}
+
+const initTrendChart = () => {
+  if (!trendChartRef.value) return
+  trendChart = echarts.init(trendChartRef.value)
+  trendChart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['新增客户', '活跃客户'] },
+    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: overview.trend.months
+    },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '新增客户', type: 'line', data: overview.trend.newCustomers, smooth: true },
+      { name: '活跃客户', type: 'line', data: overview.trend.activeCustomers, smooth: true }
+    ]
+  })
+}
+
+const loadOverview = async () => {
+  loading.value = true
+  try {
+    const res = await getCustomerOverview()
+    if (res.code === 200) {
+      Object.assign(overview, res.data)
+      initIndustryChart()
+      initLevelChart()
+      initTrendChart()
+    } else {
+      ElMessage.error(res.message || '获取客户统计数据失败')
+    }
+  } catch (error) {
+    ElMessage.error('获取客户统计数据失败')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -149,7 +182,7 @@ const handleResize = () => {
 }
 
 onMounted(() => {
-  initCharts()
+  loadOverview()
   window.addEventListener('resize', handleResize)
 })
 
