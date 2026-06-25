@@ -44,4 +44,13 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
      */
     @Delete("DELETE FROM sys_user_role WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据角色ID查询拥有该角色的用户ID列表
+     *
+     * @param roleId 角色ID
+     * @return 用户ID列表
+     */
+    @Select("SELECT user_id FROM sys_user_role WHERE role_id = #{roleId}")
+    List<Long> selectUserIdsByRoleId(@Param("roleId") Long roleId);
 }

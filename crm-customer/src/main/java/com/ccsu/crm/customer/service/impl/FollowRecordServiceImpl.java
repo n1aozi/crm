@@ -8,10 +8,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.feign.SystemUserClient;
+import com.ccsu.crm.common.mq.dto.AnalyticsEventDto;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.Customer;
 import com.ccsu.crm.customer.entity.CustomerContact;
 import com.ccsu.crm.customer.entity.FollowRecord;
+import com.ccsu.crm.customer.event.AnalyticsEvent;
 import com.ccsu.crm.customer.mapper.CustomerContactMapper;
 import com.ccsu.crm.customer.mapper.CustomerMapper;
 import com.ccsu.crm.customer.mapper.FollowRecordMapper;
@@ -19,8 +21,11 @@ import com.ccsu.crm.customer.service.FollowRecordService;
 import com.ccsu.crm.customer.vo.FollowRecordVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -32,6 +37,31 @@ public class FollowRecordServiceImpl extends ServiceImpl<FollowRecordMapper, Fol
     private final CustomerMapper customerMapper;
     private final CustomerContactMapper customerContactMapper;
     private final SystemUserClient systemUserClient;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean save(FollowRecord entity) {
+        boolean result = super.save(entity);
+        publishAnalyticsEvent("save", entity.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateById(FollowRecord entity) {
+        boolean result = super.updateById(entity);
+        publishAnalyticsEvent("update", entity.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeById(Serializable id) {
+        boolean result = super.removeById(id);
+        publishAnalyticsEvent("delete", id instanceof Long ? (Long) id : null);
+        return result;
+    }
 
     @Override
     public List<FollowRecordVO> listByCustomerIdWithDetails(Long customerId) {
@@ -132,5 +162,20 @@ public class FollowRecordServiceImpl extends ServiceImpl<FollowRecordMapper, Fol
             vo.setFollowerName(followerNameMap.getOrDefault(record.getFollowerId(), ""));
             return vo;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 发布统计分析事件，事务提交后由 AnalyticsEventPublisher 监听并发送到 RabbitMQ
+     *
+     * @param action   操作动作
+     * @param entityId 实体ID
+     */
+    private void publishAnalyticsEvent(String action, Long entityId) {
+        AnalyticsEventDto dto = AnalyticsEventDto.builder()
+                .entityType("follow_record")
+                .entityId(entityId)
+                .action(action)
+                .build();
+        applicationEventPublisher.publishEvent(new AnalyticsEvent(this, dto));
     }
 }

@@ -4,13 +4,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ccsu.crm.auth.entity.SysRole;
 import com.ccsu.crm.auth.entity.SysRoleMenu;
 import com.ccsu.crm.auth.entity.SysUserRole;
+import com.ccsu.crm.auth.event.PermissionChangeEvent;
 import com.ccsu.crm.auth.mapper.SysRoleMapper;
 import com.ccsu.crm.auth.mapper.SysRoleMenuMapper;
 import com.ccsu.crm.auth.mapper.SysUserRoleMapper;
 import com.ccsu.crm.common.dto.RoleDTO;
 import com.ccsu.crm.common.dto.RolePermissionDTO;
 import com.ccsu.crm.common.dto.UserRoleDTO;
+import com.ccsu.crm.common.mq.dto.PermissionChangeEventDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +24,7 @@ import java.util.List;
  * @author hellowolrd  2026/06/24 16:35
  * @description: 角色服务类
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SysRoleService {
@@ -27,6 +32,7 @@ public class SysRoleService {
     private final SysRoleMapper roleMapper;
     private final SysRoleMenuMapper roleMenuMapper;
     private final SysUserRoleMapper userRoleMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * 查询所有角色
@@ -122,6 +128,14 @@ public class SysRoleService {
                 roleMenuMapper.insert(roleMenu);
             }
         }
+
+        // 事务内发送权限变更消息（角色权限变更影响所有拥有该角色的用户）
+        sendPermissionChangeEvent(PermissionChangeEventDto.builder()
+                .roleId(permissionDTO.getRoleId())
+                .userId(null)
+                .changeType("role_permission")
+                .operatorId(null)
+                .build());
     }
 
     /**
@@ -162,6 +176,32 @@ public class SysRoleService {
                 userRole.setRoleId(roleId);
                 userRoleMapper.insert(userRole);
             }
+        }
+
+        // 事务内发送权限变更消息（用户角色变更影响该用户）
+        sendPermissionChangeEvent(PermissionChangeEventDto.builder()
+                .userId(userRoleDTO.getUserId())
+                .roleId(null)
+                .changeType("user_role")
+                .operatorId(null)
+                .build());
+    }
+
+    /**
+     * 发送权限变更事件消息
+     * 通过 Spring 事件机制发布，事务提交后由 PermissionChangeEventPublisher 监听并发送到 RabbitMQ
+     * 事件发布失败不影响业务逻辑，try-catch包裹
+     *
+     * @param eventDto 权限变更事件DTO
+     */
+    private void sendPermissionChangeEvent(PermissionChangeEventDto eventDto) {
+        try {
+            applicationEventPublisher.publishEvent(new PermissionChangeEvent(this, eventDto));
+            log.info("发布权限变更事件成功，changeType={}, userId={}, roleId={}",
+                    eventDto.getChangeType(), eventDto.getUserId(), eventDto.getRoleId());
+        } catch (Exception e) {
+            log.error("发布权限变更事件失败，changeType={}, userId={}, roleId={}",
+                    eventDto.getChangeType(), eventDto.getUserId(), eventDto.getRoleId(), e);
         }
     }
 }

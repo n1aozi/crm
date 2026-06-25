@@ -11,10 +11,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.feign.SystemUserClient;
+import com.ccsu.crm.common.mq.dto.AnalyticsEventDto;
 import com.ccsu.crm.common.result.Result;
 import com.ccsu.crm.customer.entity.Customer;
 import com.ccsu.crm.customer.entity.CustomerContact;
 import com.ccsu.crm.customer.entity.CustomerTag;
+import com.ccsu.crm.customer.event.AnalyticsEvent;
 import com.ccsu.crm.customer.mapper.CustomerContactMapper;
 import com.ccsu.crm.customer.mapper.CustomerMapper;
 import com.ccsu.crm.customer.mapper.CustomerTagMapper;
@@ -22,8 +24,11 @@ import com.ccsu.crm.customer.service.CustomerService;
 import com.ccsu.crm.customer.vo.CustomerDetailVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -37,6 +42,32 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> i
     private final CustomerTagMapper customerTagMapper;
 
     private final SystemUserClient systemUserClient;
+
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean save(Customer entity) {
+        boolean result = super.save(entity);
+        publishAnalyticsEvent("save", entity.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateById(Customer entity) {
+        boolean result = super.updateById(entity);
+        publishAnalyticsEvent("update", entity.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeById(Serializable id) {
+        boolean result = super.removeById(id);
+        publishAnalyticsEvent("delete", id instanceof Long ? (Long) id : null);
+        return result;
+    }
 
     @Override
     public IPage<Customer> selectCustomerByPage(long current, long size, Customer customer) {
@@ -88,41 +119,53 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> i
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean assignOwner(Long customerId, Long ownerId) {
         Customer customer = new Customer();
         customer.setId(customerId);
         customer.setOwnerId(ownerId);
         customer.setStatus(1);
         customer.setIntoPoolTime(null);
-        return updateById(customer);
+        boolean result = updateById(customer);
+        publishAnalyticsEvent("assign_owner", customerId);
+        return result;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean transferCustomer(Long customerId, Long newOwnerId) {
         Customer customer = new Customer();
         customer.setId(customerId);
         customer.setOwnerId(newOwnerId);
-        return updateById(customer);
+        boolean result = updateById(customer);
+        publishAnalyticsEvent("transfer", customerId);
+        return result;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean toPool(Long customerId) {
         Customer customer = new Customer();
         customer.setId(customerId);
         customer.setOwnerId(null);
         customer.setStatus(2);
         customer.setIntoPoolTime(LocalDateTime.now());
-        return updateById(customer);
+        boolean result = updateById(customer);
+        publishAnalyticsEvent("to_pool", customerId);
+        return result;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean claimCustomer(Long customerId, Long ownerId) {
         Customer customer = new Customer();
         customer.setId(customerId);
         customer.setOwnerId(ownerId);
         customer.setStatus(1);
         customer.setIntoPoolTime(null);
-        return updateById(customer);
+        boolean result = updateById(customer);
+        publishAnalyticsEvent("claim", customerId);
+        return result;
     }
 
     @Override
@@ -133,5 +176,20 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> i
                 .eq(StringUtils.isNotBlank(customer.getIndustry()), Customer::getIndustry, customer.getIndustry())
                 .orderByDesc(Customer::getIntoPoolTime);
         return page(new Page<>(current, size), wrapper);
+    }
+
+    /**
+     * 发布统计分析事件，事务提交后由 AnalyticsEventPublisher 监听并发送到 RabbitMQ
+     *
+     * @param action   操作动作
+     * @param entityId 实体ID
+     */
+    private void publishAnalyticsEvent(String action, Long entityId) {
+        AnalyticsEventDto dto = AnalyticsEventDto.builder()
+                .entityType("customer")
+                .entityId(entityId)
+                .action(action)
+                .build();
+        applicationEventPublisher.publishEvent(new AnalyticsEvent(this, dto));
     }
 }

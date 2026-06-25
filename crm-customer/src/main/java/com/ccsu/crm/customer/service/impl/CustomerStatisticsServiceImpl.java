@@ -10,6 +10,8 @@ import com.ccsu.crm.customer.mapper.CustomerMapper;
 import com.ccsu.crm.customer.service.CustomerStatisticsService;
 import com.ccsu.crm.customer.vo.CustomerStatisticsVO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -21,15 +23,45 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CustomerStatisticsServiceImpl implements CustomerStatisticsService {
 
+    private static final String CUSTOMER_OVERVIEW_CACHE_KEY = "statistics:customer:overview";
+
+    private static final long CACHE_TTL_MINUTES = 30L;
+
     private final CustomerMapper customerMapper;
+
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public CustomerStatisticsVO getCustomerOverview() {
+        // 1. 优先从 Redis 读取缓存
+        Object cached = redisTemplate.opsForValue().get(CUSTOMER_OVERVIEW_CACHE_KEY);
+        if (cached instanceof CustomerStatisticsVO) {
+            log.info("命中客户统计概览缓存, key={}", CUSTOMER_OVERVIEW_CACHE_KEY);
+            return (CustomerStatisticsVO) cached;
+        }
+
+        // 2. 缓存未命中，查询数据库
+        log.info("未命中客户统计概览缓存，查询数据库, key={}", CUSTOMER_OVERVIEW_CACHE_KEY);
+        CustomerStatisticsVO vo = queryFromDb();
+
+        // 3. 回填缓存，TTL 30 分钟
+        redisTemplate.opsForValue().set(CUSTOMER_OVERVIEW_CACHE_KEY, vo, CACHE_TTL_MINUTES, TimeUnit.MINUTES);
+        log.info("回填客户统计概览缓存, key={}, ttl={}min", CUSTOMER_OVERVIEW_CACHE_KEY, CACHE_TTL_MINUTES);
+
+        return vo;
+    }
+
+    /**
+     * 从数据库查询客户统计概览数据
+     */
+    private CustomerStatisticsVO queryFromDb() {
         CustomerStatisticsVO vo = new CustomerStatisticsVO();
 
         // 1. 总客户数

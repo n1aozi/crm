@@ -6,20 +6,28 @@ import com.ccsu.crm.auth.dto.RegisterRequest;
 import com.ccsu.crm.auth.mapper.SysMenuMapper;
 import com.ccsu.crm.auth.mapper.SysUserRoleMapper;
 import com.ccsu.crm.auth.service.AuthService;
+import com.ccsu.crm.auth.service.PermissionCacheService;
 import com.ccsu.crm.auth.service.TokenService;
 import com.ccsu.crm.auth.util.JwtUtil;
 import com.ccsu.crm.common.dto.SysUserDTO;
 import com.ccsu.crm.common.enums.MenuType;
 import com.ccsu.crm.common.exception.BusinessException;
 import com.ccsu.crm.common.feign.SystemUserClient;
+import com.ccsu.crm.common.mq.MessageDto;
+import com.ccsu.crm.common.mq.MqConstants;
+import com.ccsu.crm.common.mq.dto.NotificationDto;
 import com.ccsu.crm.common.result.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * @author hellowolrd  2026/06/10 10:30
@@ -36,6 +44,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RabbitTemplate rabbitTemplate;
+    private final PermissionCacheService permissionCacheService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -101,6 +111,46 @@ public class AuthServiceImpl implements AuthService {
 
         systemUserClient.createUser(user);
         log.info("用户 {} 注册成功", user.getUsername());
+
+        // 发送注册通知（失败不影响注册逻辑）
+        sendRegisterNotification(user);
+    }
+
+    /**
+     * 发送注册通知到通知队列
+     * 通知发送失败仅记录日志，不影响注册主流程
+     *
+     * @param user 新注册用户信息
+     */
+    private void sendRegisterNotification(SysUserDTO user) {
+        try {
+            // createUser 返回 Boolean，需重新查询获取用户ID
+            SysUserDTO newUser = findByUsername(user.getUsername());
+            Long userId = newUser != null ? newUser.getId() : null;
+
+            NotificationDto notificationDto = NotificationDto.builder()
+                    .type("inbox")
+                    .userId(userId)
+                    .username(user.getUsername())
+                    .email(user.getEmail())
+                    .phone(user.getPhone())
+                    .content("欢迎注册 CRM 系统！您的账号已创建成功。")
+                    .template("welcome_register")
+                    .build();
+
+            MessageDto<NotificationDto> messageDto = MessageDto.<NotificationDto>builder()
+                    .messageId(UUID.randomUUID().toString())
+                    .eventType("notification")
+                    .timestamp(System.currentTimeMillis())
+                    .source("crm-auth")
+                    .data(notificationDto)
+                    .build();
+
+            rabbitTemplate.convertAndSend(MqConstants.BUSINESS_EXCHANGE, "notification.register", messageDto);
+            log.info("注册通知发送成功，username={}", user.getUsername());
+        } catch (Exception e) {
+            log.error("注册通知发送失败，username={}", user.getUsername(), e);
+        }
     }
 
     @Override
@@ -185,12 +235,27 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * 获取用户权限列表
+     * 优先读Redis缓存，缓存未命中时查DB并回填缓存
      *
      * @param userId 用户ID
      * @return 权限编码列表
      */
     private List<String> getUserPermissions(Long userId) {
+        // 优先读缓存
+        Set<String> cached = permissionCacheService.getUserPermissions(userId);
+        if (cached != null && !cached.isEmpty()) {
+            log.info("命中用户权限缓存，userId={}, 权限数量={}", userId, cached.size());
+            return new java.util.ArrayList<>(cached);
+        }
+        // 缓存未命中，查DB
         List<String> permissions = sysMenuMapper.selectPermissionCodesByUserId(userId, MenuType.BUTTON.getCode());
-        return permissions != null ? permissions : Collections.emptyList();
+        if (permissions == null) {
+            permissions = Collections.emptyList();
+        }
+        // 回填缓存
+        if (!permissions.isEmpty()) {
+            permissionCacheService.setUserPermissions(userId, new HashSet<>(permissions));
+        }
+        return permissions;
     }
 }
