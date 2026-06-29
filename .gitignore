@@ -50,4 +50,11 @@ build/
 .DS_Store
 Thumbs.db
 
+### Trae IDE ###
+.trae/
+
+### 学习笔记 ###
+学习笔记.md
+智能CRM办公系统接口文档.md
+
 
